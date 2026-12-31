@@ -315,6 +315,9 @@
                     <div class="card-header-flex">
                         <h4>Rekapitulasi Pesanan Masuk</h4>
                         <div class="orders-actions">
+                            <button class="btn-primary" onclick="openOrderFormModal()">
+                                 <i class="fa-solid fa-plus"></i> Tambah Pesanan
+                            </button>
                             <button class="btn-secondary" onclick="resetOrdersFilter()">
                                 <i class="fa-solid fa-rotate-left"></i> Reset Filter
                             </button>
@@ -353,6 +356,7 @@
                                     <th>Daftar Pesanan</th>
                                     <th>Jumlah Pesanan</th>
                                     <th>Catatan Pesanan</th>
+                                    <th>Aksi</th>
                                 </tr>
                                 <tr class="filter-row">
                                     <th><input type="text" id="filterNo" placeholder="No..." oninput="filterOrdersTable()"></th>
@@ -362,6 +366,7 @@
                                     <th><input type="text" id="filterMenu" placeholder="Filter menu..." oninput="filterOrdersTable()"></th>
                                     <th><input type="number" id="filterQty" placeholder="Jml..." oninput="filterOrdersTable()"></th>
                                     <th><input type="text" id="filterNote" placeholder="Filter catatan..." oninput="filterOrdersTable()"></th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody id="ordersTableBody"></tbody>
@@ -495,6 +500,42 @@
                 <div class="modal-footer" style="padding: 1rem 0 0;">
                     <button type="button" class="btn-secondary" onclick="closeMenuFormModal()">Batal</button>
                     <button type="submit" class="btn-primary">Simpan Menu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- MODAL TAMBAH / EDIT PESANAN ADMIN -->
+    <div class="modal-overlay" id="orderFormModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="orderFormTitle">Tambah Pesanan Manual</h3>
+                <button class="close-btn" onclick="closeOrderFormModal()">&times;</button>
+            </div>
+            <form class="modal-body" onsubmit="saveOrderItem(event)">
+                <input type="hidden" id="editOrderId">
+                <div class="form-group">
+                    <label>Tanggal Pemesanan</label>
+                    <input type="date" id="editOrderTimestamp" required>
+                </div>
+                <div class="form-group">
+                    <label>Pesan untuk Tanggal</label>
+                    <input type="date" id="editOrderTargetDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Nama Pemesan</label>
+                    <input type="text" id="editOrderCustomer" required placeholder="Contoh: Annisa">
+                </div>
+                <div class="form-group">
+                    <label>Daftar Pesanan (1 baris per menu, format: <code>Nama Menu (Jumlah)</code>)</label>
+                    <textarea id="editOrderItems" rows="4" required placeholder="Sourdough Choco (2)&#10;Cream Puff Vanilla (1)"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Catatan Pesanan (Opsional)</label>
+                    <textarea id="editOrderNote" rows="2" placeholder="Contoh: Kejunya yang banyak"></textarea>
+                </div>
+                <div class="modal-footer" style="padding: 1rem 0 0;">
+                    <button type="button" class="btn-secondary" onclick="closeOrderFormModal()">Batal</button>
+                    <button type="submit" class="btn-primary">Simpan Pesanan</button>
                 </div>
             </form>
         </div>

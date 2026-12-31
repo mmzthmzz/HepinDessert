@@ -669,8 +669,17 @@ function renderOrdersTable() {
                 <td>${listStr}</td>
                 <td>${totalQty}</td>
                 <td>${notes.join("; ") || "-"}</td>
+                <td style="white-space: nowrap;">
+                    <button class="btn-secondary" style="padding:0.3rem 0.6rem;" onclick="openOrderFormModal(${ord.id})" title="Edit">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button class="btn-danger" style="padding:0.3rem 0.6rem;" onclick="deleteOrderItem(${ord.id})" title="Hapus">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
             </tr>
         `;
+
     }).join("");
 
     filterOrdersTable();
@@ -1013,4 +1022,90 @@ function saveAdminProfile(e) {
 function applyProfileToUI() {
     const igLink = document.getElementById("footerIgLink");
     if (igLink) igLink.href = profile.instagram;
+}
+
+// ================= TAMBAH, EDIT & HAPUS PESANAN ADMIN =================
+function openOrderFormModal(orderId = null) {
+    document.getElementById("editOrderId").value = orderId || "";
+    const todayStr = new Date().toISOString().split("T")[0];
+
+    if (orderId) {
+        const ord = orders.find(o => o.id === orderId);
+        if (!ord) return;
+        document.getElementById("orderFormTitle").textContent = "Edit Pesanan";
+        document.getElementById("editOrderTimestamp").value = ord.orderTimestamp;
+        document.getElementById("editOrderTargetDate").value = ord.targetDate;
+        document.getElementById("editOrderCustomer").value = ord.customerName;
+        document.getElementById("editOrderItems").value = ord.items.map(i => `${i.name} (${i.qty})`).join("\n");
+
+        const allNotes = ord.items.filter(i => i.note).map(i => i.note);
+        if (ord.deliveryNote) allNotes.push(ord.deliveryNote);
+        document.getElementById("editOrderNote").value = allNotes.join("; ");
+    } else {
+        document.getElementById("orderFormTitle").textContent = "Tambah Pesanan Manual";
+        document.getElementById("editOrderTimestamp").value = todayStr;
+        document.getElementById("editOrderTargetDate").value = getTomorrowDateStr();
+        document.getElementById("editOrderCustomer").value = "";
+        document.getElementById("editOrderItems").value = "";
+        document.getElementById("editOrderNote").value = "";
+    }
+    document.getElementById("orderFormModal").classList.add("open");
+}
+
+function closeOrderFormModal() {
+    document.getElementById("orderFormModal").classList.remove("open");
+}
+
+function saveOrderItem(e) {
+    e.preventDefault();
+    const id = document.getElementById("editOrderId").value;
+    const rawLines = document.getElementById("editOrderItems").value
+        .split("\n")
+        .map(l => l.trim())
+        .filter(Boolean);
+
+    // Ubah baris teks "Nama Menu (2)" menjadi objek item
+    const parsedItems = rawLines.map(line => {
+        const match = line.match(/^(.*?)\s*\((\d+)\)\s*$/);
+        if (match) {
+            return { name: match[1].trim(), qty: Number(match[2]), category: "", note: "" };
+        }
+        return { name: line, qty: 1, category: "", note: "" };
+    });
+
+    if (parsedItems.length === 0) {
+        showToast("Isi minimal 1 item pesanan!");
+        return;
+    }
+
+    const orderObj = {
+        id: id ? Number(id) : Date.now(),
+        orderTimestamp: document.getElementById("editOrderTimestamp").value,
+        targetDate: document.getElementById("editOrderTargetDate").value,
+        customerName: document.getElementById("editOrderCustomer").value.trim(),
+        items: parsedItems,
+        deliveryNote: document.getElementById("editOrderNote").value.trim()
+    };
+
+    if (id) {
+        orders = orders.map(o => o.id === Number(id) ? orderObj : o);
+        showToast("Pesanan berhasil diperbarui");
+    } else {
+        orders.push(orderObj);
+        showToast("Pesanan manual berhasil ditambahkan");
+    }
+
+    localStorage.setItem("hepin_orders", JSON.stringify(orders));
+    renderOrdersTable();
+    renderTopMenus();
+    closeOrderFormModal();
+}
+
+function deleteOrderItem(orderId) {
+    if (!confirm("Yakin ingin menghapus pesanan ini?")) return;
+    orders = orders.filter(o => o.id !== orderId);
+    localStorage.setItem("hepin_orders", JSON.stringify(orders));
+    renderOrdersTable();
+    renderTopMenus();
+    showToast("Pesanan berhasil dihapus");
 }
