@@ -77,6 +77,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Pertahankan halaman admin jika sebelumnya sudah login
     if (isAdminLoggedIn) {
         showAdminView();
+    } else {
+        checkAdminUrl(); // Cek apakah URL berakhiran #admin
     }
 });
 
@@ -551,6 +553,15 @@ function renderTopMenus() {
 }
 
 // ================= ADMIN AUTH & NAVIGATION =================
+function checkAdminUrl() {
+    if (window.location.hash === "#dapur_hepin") {
+        openAdminPortal();
+    }
+}
+
+// Jalankan juga saat hash URL berubah secara manual tanpa reload
+window.addEventListener("hashchange", checkAdminUrl);
+
 function toggleMobileMenu() {
     document.getElementById("navLinks").classList.toggle("open");
 }
