@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hepin Dessert - Pre-Order Kue & Dessert</title>
+    <link rel="icon" type="image/png" href="logo real pic bulet.png">
+    
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js untuk Statistik Admin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- NAVBAR / HEADER -->
+    <header class="navbar">
+        <div class="container nav-container">
+            <a href="#home" class="brand" onclick="showCustomerView()">
+                <img src="logo real pic bulet.png" alt="Logo Hepin Dessert" class="nav-logo">
+                <span class="brand-name">Hepin Dessert</span>
+            </a>
+
+            <nav class="nav-links" id="navLinks">
+                <a href="#home" onclick="showCustomerView()">Beranda</a>
+                <a href="#menu" onclick="showCustomerView()">Daftar Menu</a>
+                <a href="#footer" onclick="showCustomerView()">Lokasi</a>
+                <button class="btn-admin-nav" onclick="openAdminPortal()">
+                    <i class="fa-solid fa-user-shield"></i> Admin
+                </button>
+            </nav>
+
+            <div class="nav-actions">
+                <button class="cart-btn" onclick="openCartModal()">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span class="cart-badge" id="cartBadge">0</span>
+                </button>
+                <button class="hamburger" onclick="toggleMobileMenu()">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= HALAMAN UTAMA PELANGGAN ================= -->
+    <main id="customerView">
+        <!-- HERO SECTION (SLIDER) -->
+        <section id="home" class="hero">
+            <div class="hero-slider">
+                <div class="slide active" style="background-image: linear-gradient(rgba(51, 24, 6, 0.55), rgba(51, 24, 6, 0.55)), url('Banoffee.jpeg');">
+                    <div class="container slide-content">
+                        <span class="badge-po">Pre-Order Maksimal H-1</span>
+                        <h1>Banoffee Creamy & Karamel Lumer</h1>
+                        <p>Perpaduan biskuit renyah, pisang segar, dan krim lembut yang bikin nagih di setiap suapan.</p>
+                        <a href="#menu" class="btn-primary">Pesan Sekarang</a>
+                    </div>
+                </div>
+                <div class="slide" style="background-image: linear-gradient(rgba(51, 24, 6, 0.55), rgba(51, 24, 6, 0.55)), url('Creampuff.jpeg');">
+                    <div class="container slide-content">
+                        <span class="badge-po">Crunchy Outside, Creamy Inside</span>
+                        <h1>Cream Puff & Sus Buah Segar</h1>
+                        <p>Tersedia varian Vanilla, Choco, dan Sus Buah Creamy dalam pilihan satuan maupun Box isi 9.</p>
+                        <a href="#menu" class="btn-primary">Lihat Menu</a>
+                    </div>
+                </div>
+                <div class="slide" style="background-image: linear-gradient(rgba(51, 24, 6, 0.55), rgba(51, 24, 6, 0.55)), url('Sourdough.jpeg');">
+                    <div class="container slide-content">
+                        <span class="badge-po">100% Natural Yeast & Real Butter</span>
+                        <h1>Soft Sourdough Artisan</h1>
+                        <p>Roti lembut sehat dengan isian Choco dan Cranberry Cream Cheese pilihan terbaik.</p>
+                        <a href="#menu" class="btn-primary">Pesan Sourdough</a>
+                    </div>
+                </div>
+            </div>
+
+            <button class="slider-btn prev" onclick="changeSlide(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="slider-btn next" onclick="changeSlide(1)"><i class="fa-solid fa-chevron-right"></i></button>
+            <div class="slider-dots" id="sliderDots"></div>
+        </section>
+
+        <!-- DAFTAR MENU SECTION -->
+        <section id="menu" class="menu-section container">
+            <div class="section-header">
+                <h2>Daftar Menu Pre-Order</h2>
+                <p>Pemesanan maksimal <strong>H-1</strong>. Pilih menu favoritmu, atur jumlah, lalu konfirmasi melalui keranjang ke WhatsApp.</p>
+            </div>
+
+            <!-- Filter & Sort Bar -->
+            <div class="filter-bar">
+                <div class="category-filters" id="categoryFilters">
+                    <button class="filter-btn active" data-category="Semua" onclick="filterMenu('Semua')">Semua</button>
+                    <button class="filter-btn" data-category="Sourdough" onclick="filterMenu('Sourdough')">Sourdough</button>
+                    <button class="filter-btn" data-category="Cream Puff" onclick="filterMenu('Cream Puff')">Cream Puff</button>
+                    <button class="filter-btn" data-category="Bolu Kukus" onclick="filterMenu('Bolu Kukus')">Bolu Kukus</button>
+                    <button class="filter-btn" data-category="Banoffee" onclick="filterMenu('Banoffee')">Banoffee</button>
+                </div>
+
+                <div class="sort-wrapper">
+                    <label for="sortPrice"><i class="fa-solid fa-arrow-down-wide-short"></i> Urutkan:</label>
+                    <select id="sortPrice" onchange="renderMenu()">
+                        <option value="default">Default</option>
+                        <option value="asc">Harga Termurah</option>
+                        <option value="desc">Harga Termahal</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Menu -->
+            <div class="menu-grid" id="menuGrid"></div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer id="footer" class="footer">
+            <div class="container footer-grid">
+                <div class="footer-brand">
+                    <img src="logo real pic bulet.png" alt="Logo Hepin Dessert" class="footer-logo">
+                    <h3>Hepin Dessert</h3>
+                    <p>Dessert rumahan premium berbahan berkualitas. Sistem pre-order H-1 untuk menjaga kesegaran produk.</p>
+                    <a id="footerIgLink" href="https://www.instagram.com/hepin.dessert/" target="_blank" class="ig-link">
+                        <i class="fa-brands fa-instagram"></i> @hepin.dessert
+                    </a>
+                </div>
+                <div class="footer-map">
+                    <h4>Lokasi Kami</h4>
+                    <div class="map-container">
+                        <iframe 
+                            src="https://maps.google.com/maps?q=-7.56578455465723,110.74251548856353&hl=id&z=15&output=embed" 
+                            width="100%" height="220" style="border:0;" allowfullscreen="" loading="lazy">
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Hepin Dessert. All Rights Reserved.</p>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ================= MODAL KERANJANG BELANJA ================= -->
+    <div class="modal-overlay" id="cartModal">
+        <div class="modal-content cart-modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-basket-shopping"></i> Keranjang Pesanan</h3>
+                <button class="close-btn" onclick="closeCartModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="cartItemsList" class="cart-items-list"></div>
+
+                <div class="cart-total-row">
+                    <span>Total Pembayaran</span>
+                    <strong id="cartTotalPrice">Rp 0</strong>
+                </div>
+
+                <hr class="divider">
+
+                <div class="form-group">
+                    <label for="customerName">Nama Pemesan <span class="required">*</span></label>
+                    <input type="text" id="customerName" placeholder="Contoh: Annisa">
+                </div>
+
+                <div class="form-group">
+                    <label for="orderDate">Pesan untuk Tanggal <span class="required">*</span></label>
+                    <input type="date" id="orderDate" onchange="validateOrderDate()">
+                    <small id="dateWarning" class="warning-text" style="display: none;">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Harap isi tanggal pengiriman/pengambilan terlebih dahulu!
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="deliveryNotes">Catatan Pengiriman (Opsional)</label>
+                    <textarea id="deliveryNotes" rows="2" placeholder="Contoh: Diambil jam 10 pagi / Alamat kirim..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeCartModal()">Tambah Menu Lain</button>
+                <button class="btn-wa" id="sendWaBtn" onclick="sendOrderToWA()">
+                    <i class="fa-brands fa-whatsapp"></i> Kirim Pesanan ke WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL CATATAN PER MENU ================= -->
+    <div class="modal-overlay" id="noteModal">
+        <div class="modal-content note-modal">
+            <div class="modal-header">
+                <h3 id="noteModalTitle">Catatan Menu</h3>
+                <button class="close-btn" onclick="closeNoteModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="noteMenuId">
+                <div class="form-group">
+                    <label for="menuNoteInput">Tambahkan catatan khusus (contoh: kejunya banyak, tidak terlalu manis):</label>
+                    <textarea id="menuNoteInput" rows="3" placeholder="Tulis catatan di sini..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeNoteModal()">Batal</button>
+                <button class="btn-primary" onclick="saveMenuNote()">Simpan Catatan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HALAMAN LOGIN ADMIN ================= -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal-content login-modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-lock"></i> Login Admin Hepin Dessert</h3>
+                <button class="close-btn" onclick="closeLoginModal()">&times;</button>
+            </div>
+            <form class="modal-body" onsubmit="handleAdminLogin(event)">
+                <div class="form-group">
+                    <label for="loginUsername">Username</label>
+                    <input type="text" id="loginUsername" required placeholder="Masukkan username">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required placeholder="Masukkan password">
+                </div>
+                <small id="loginError" class="warning-text" style="display: none;">Username atau password salah!</small>
+                <div class="modal-footer" style="padding: 1rem 0 0;">
+                    <button type="submit" class="btn-primary" style="width: 100%;">Masuk Dashboard</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= DASHBOARD ADMIN ================= -->
+    <section id="adminView" class="admin-dashboard" style="display: none;">
+        <div class="container">
+            <div class="admin-header">
+                <div>
+                    <h2>Dashboard Admin</h2>
+                    <p>Selamat datang, <strong id="adminDisplayName">Admin</strong></p>
+                </div>
+                <div class="admin-header-actions">
+                    <button class="btn-secondary" onclick="showCustomerView()"><i class="fa-solid fa-store"></i> Lihat Toko</button>
+                    <button class="btn-danger" onclick="logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> Keluar</button>
+                </div>
+            </div>
+
+            <!-- Tab Navigasi Admin -->
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="switchAdminTab('stats', this)"><i class="fa-solid fa-chart-line"></i> Statistik</button>
+                <button class="admin-tab" onclick="switchAdminTab('orders', this)"><i class="fa-solid fa-clipboard-list"></i> Daftar Pesanan</button>
+                <button class="admin-tab" onclick="switchAdminTab('menuMgmt', this)"><i class="fa-solid fa-utensils"></i> Kelola Menu</button>
+                <button class="admin-tab" onclick="switchAdminTab('profile', this)"><i class="fa-solid fa-user-gear"></i> Profil</button>
+            </div>
+
+            <!-- TAB 1: STATISTIK -->
+            <div id="tab-stats" class="admin-tab-content active">
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <i class="fa-solid fa-eye"></i>
+                        <div>
+                            <span class="stat-label">Pengunjung Hari Ini</span>
+                            <h3 id="statDaily">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <div>
+                            <span class="stat-label">Pengunjung Bulan Ini</span>
+                            <h3 id="statMonthly">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fa-solid fa-users"></i>
+                        <div>
+                            <span class="stat-label">Total Kunjungan Web</span>
+                            <h3 id="statTotal">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="card-header-flex">
+                        <h4>Tren Kunjungan Website</h4>
+                        <div class="date-range-filter">
+                            <input type="date" id="chartStartDate" onchange="updateVisitorChart()">
+                            <span>s/d</span>
+                            <input type="date" id="chartEndDate" onchange="updateVisitorChart()">
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="visitorChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <div class="card-header-flex">
+                        <h4>Menu Paling Sering Dipesan</h4>
+                        <div class="date-range-filter">
+                            <input type="date" id="topMenuStartDate" onchange="renderTopMenus()">
+                            <span>s/d</span>
+                            <input type="date" id="topMenuEndDate" onchange="renderTopMenus()">
+                        </div>
+                    </div>
+                    <div id="topMenusList" class="top-menus-list"></div>
+                </div>
+            </div>
+
+            <!-- TAB 2: DAFTAR PESANAN -->
+            <div id="tab-orders" class="admin-tab-content">
+                <div class="admin-card">
+                    <div class="card-header-flex">
+                        <h4>Rekapitulasi Pesanan Masuk</h4>
+                        <div class="orders-actions">
+                            <button class="btn-secondary" onclick="resetOrdersFilter()">
+                                <i class="fa-solid fa-rotate-left"></i> Reset Filter
+                            </button>
+                            <button class="btn-primary" onclick="copyOrdersToClipboard()">
+                                <i class="fa-solid fa-copy"></i> Copy to Clipboard (Format WA)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Menu Urutkan Semua Kolom -->
+                    <div class="admin-filter-bar">
+                        <div class="filter-group">
+                            <label for="ordersSort"><i class="fa-solid fa-sort"></i> Urutkan Berdasarkan:</label>
+                            <select id="ordersSort" onchange="renderOrdersTable()">
+                                <option value="newest">Terbaru (Default)</option>
+                                <option value="orderDate-asc">Tanggal Pemesanan (Terlama → Terbaru)</option>
+                                <option value="orderDate-desc">Tanggal Pemesanan (Terbaru → Terlama)</option>
+                                <option value="targetDate-asc">Pesan untuk Tanggal (Terdekat → Terjauh)</option>
+                                <option value="targetDate-desc">Pesan untuk Tanggal (Terjauh → Terdekat)</option>
+                                <option value="name-asc">Nama Pemesan (A - Z)</option>
+                                <option value="name-desc">Nama Pemesan (Z - A)</option>
+                                <option value="qty-asc">Jumlah Pesanan (Sedikit → Banyak)</option>
+                                <option value="qty-desc">Jumlah Pesanan (Banyak → Sedikit)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="admin-table" id="ordersTable">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Tanggal Pemesanan</th>
+                                    <th>Pesan untuk Tanggal</th>
+                                    <th>Nama Pemesan</th>
+                                    <th>Daftar Pesanan</th>
+                                    <th>Jumlah Pesanan</th>
+                                    <th>Catatan Pesanan</th>
+                                </tr>
+                                <tr class="filter-row">
+                                    <th><input type="text" id="filterNo" placeholder="No..." oninput="filterOrdersTable()"></th>
+                                    <th><input type="date" id="filterOrderDate" onchange="filterOrdersTable()"></th>
+                                    <th><input type="date" id="filterTargetDate" onchange="filterOrdersTable()"></th>
+                                    <th><input type="text" id="filterName" placeholder="Filter nama..." oninput="filterOrdersTable()"></th>
+                                    <th><input type="text" id="filterMenu" placeholder="Filter menu..." oninput="filterOrdersTable()"></th>
+                                    <th><input type="number" id="filterQty" placeholder="Jml..." oninput="filterOrdersTable()"></th>
+                                    <th><input type="text" id="filterNote" placeholder="Filter catatan..." oninput="filterOrdersTable()"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: KELOLA MENU -->
+            <div id="tab-menuMgmt" class="admin-tab-content">
+                <div class="admin-card">
+                    <div class="card-header-flex">
+                        <h4>Kelola Daftar Menu</h4>
+                        <button class="btn-primary" onclick="openMenuFormModal()">
+                            <i class="fa-solid fa-plus"></i> Tambah Menu Baru
+                        </button>
+                    </div>
+
+                    <!-- Filter & Sort khusus Admin Kelola Menu -->
+                    <div class="admin-filter-bar">
+                        <div class="filter-group">
+                            <label for="adminMenuCategoryFilter">Kategori:</label>
+                            <select id="adminMenuCategoryFilter" onchange="renderAdminMenuTable()">
+                                <option value="Semua">Semua Kategori</option>
+                                <option value="Sourdough">Sourdough</option>
+                                <option value="Cream Puff">Cream Puff</option>
+                                <option value="Bolu Kukus">Bolu Kukus</option>
+                                <option value="Banoffee">Banoffee</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="adminMenuSort">Urutkan:</label>
+                            <select id="adminMenuSort" onchange="renderAdminMenuTable()">
+                                <option value="default">Default</option>
+                                <option value="name-asc">Nama (A - Z)</option>
+                                <option value="name-desc">Nama (Z - A)</option>
+                                <option value="price-asc">Harga Termurah</option>
+                                <option value="price-desc">Harga Termahal</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Gambar</th>
+                                    <th>Nama Menu</th>
+                                    <th>Kategori</th>
+                                    <th>Harga</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminMenuTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: PROFIL ADMIN -->
+            <div id="tab-profile" class="admin-tab-content">
+                <div class="admin-card profile-card">
+                    <h4>Pengaturan Profil & Kontak Toko</h4>
+                    <form onsubmit="saveAdminProfile(event)">
+                        <div class="form-group">
+                            <label>Nama Admin / Tampilan</label>
+                            <input type="text" id="profName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Username Login</label>
+                            <input type="text" id="profUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Nomor WhatsApp (awalan 62, contoh: 62895364027994)</label>
+                            <input type="text" id="profWa" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Alamat Instagram (URL Lengkap)</label>
+                            <input type="url" id="profIg" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password Login Baru</label>
+                            <input type="password" id="profPassword" placeholder="Kosongkan jika tidak ingin mengubah">
+                        </div>
+                        <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL TAMBAH / EDIT MENU ADMIN -->
+    <div class="modal-overlay" id="menuFormModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="menuFormTitle">Tambah Menu Baru</h3>
+                <button class="close-btn" onclick="closeMenuFormModal()">&times;</button>
+            </div>
+            <form class="modal-body" onsubmit="saveMenuItem(event)">
+                <input type="hidden" id="editMenuId">
+                <div class="form-group">
+                    <label>Nama Menu</label>
+                    <input type="text" id="editMenuName" required>
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select id="editMenuCategory" required>
+                        <option value="Sourdough">Sourdough</option>
+                        <option value="Cream Puff">Cream Puff</option>
+                        <option value="Bolu Kukus">Bolu Kukus</option>
+                        <option value="Banoffee">Banoffee</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Harga (Angka saja, Rp)</label>
+                    <input type="number" id="editMenuPrice" required min="0">
+                </div>
+                <div class="form-group">
+                    <label>Nama File / URL Gambar Menu</label>
+                    <input type="text" id="editMenuImage" required placeholder="Contoh: Sourdough.jpeg">
+                </div>
+                <div class="form-group">
+                    <label>Keterangan Singkat (Opsional)</label>
+                    <input type="text" id="editMenuDesc" placeholder="Contoh: Box isi 9 / ± 100 ml">
+                </div>
+                <div class="modal-footer" style="padding: 1rem 0 0;">
+                    <button type="button" class="btn-secondary" onclick="closeMenuFormModal()">Batal</button>
+                    <button type="submit" class="btn-primary">Simpan Menu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,783 @@
+// ================= DATA DEFAULT & LOCAL STORAGE =================
+const DEFAULT_MENUS = [
+    // Sourdough
+    { id: 1, name: "Sourdough Choco", category: "Sourdough", price: 13000, image: "Sourdough.jpeg", desc: "100% Natural Yeast & Real Butter" },
+    { id: 2, name: "Sourdough Cranberry Cheese", category: "Sourdough", price: 15000, image: "Sourdough.jpeg", desc: "Isian Cranberry & Real Cream Cheese" },
+    // Cream Puff Satuan
+    { id: 3, name: "Cream Puff Vanilla", category: "Cream Puff", price: 7000, image: "Creampuff.jpeg", desc: "Harga Satuan" },
+    { id: 4, name: "Cream Puff Choco", category: "Cream Puff", price: 8000, image: "Creampuff.jpeg", desc: "Harga Satuan" },
+    { id: 5, name: "Sus Buah Creamy", category: "Cream Puff", price: 7000, image: "Creampuff.jpeg", desc: "Harga Satuan" },
+    // Cream Puff Box 9
+    { id: 6, name: "Cream Puff Vanilla (Box Isi 9)", category: "Cream Puff", price: 61000, image: "Creampuff.jpeg", desc: "Box Isi 9" },
+    { id: 7, name: "Cream Puff Choco (Box Isi 9)", category: "Cream Puff", price: 70000, image: "Creampuff.jpeg", desc: "Box Isi 9" },
+    { id: 8, name: "Sus Buah Creamy (Box Isi 9)", category: "Cream Puff", price: 61000, image: "Creampuff.jpeg", desc: "Box Isi 9" },
+    { id: 9, name: "Cream Puff Mix (Box Isi 9)", category: "Cream Puff", price: 65000, image: "Creampuff.jpeg", desc: "Box Isi 9 Mix Varian" },
+    // Bolu Kukus
+    { id: 10, name: "Bolu Kukus Pisang (Box Isi 3)", category: "Bolu Kukus", price: 18000, image: "Bolu Ketan Hitam.jpeg", desc: "Tidak bisa mix" },
+    { id: 11, name: "Bolu Kukus Pisang Cokelat (Box Isi 3)", category: "Bolu Kukus", price: 18000, image: "Bolu Ketan Hitam.jpeg", desc: "Tidak bisa mix" },
+    { id: 12, name: "Bolu Kukus Ketan Hitam (Box Isi 3)", category: "Bolu Kukus", price: 18000, image: "Bolu Ketan Hitam.jpeg", desc: "Tidak bisa mix" },
+    { id: 13, name: "Bolu Kukus Mix/Varian (Box Isi 9)", category: "Bolu Kukus", price: 52000, image: "Bolu Ketan Hitam.jpeg", desc: "Bisa mix: Pisang, Pisang Cokelat, Ketan Hitam" },
+    // Banoffee
+    { id: 14, name: "Mini Banoffee", category: "Banoffee", price: 9000, image: "Banoffee.jpeg", desc: "Harga Satuan (± 100 ml)" },
+    { id: 15, name: "Banoffee Large", category: "Banoffee", price: 22000, image: "Banoffee.jpeg", desc: "Harga Satuan (± 300 ml)" },
+    { id: 16, name: "Mini Banoffee (Box Isi 9)", category: "Banoffee", price: 78000, image: "Banoffee.jpeg", desc: "Box Isi 9 (± 100 ml/cup)" }
+];
+
+const DEFAULT_PROFILE = {
+    name: "Admin Hepin Dessert",
+    username: "admin",
+    password: "password123",
+    waNumber: "62895364027994",
+    instagram: "https://www.instagram.com/hepin.dessert/"
+};
+
+const DEFAULT_ORDERS = [
+    {
+        id: 1,
+        orderTimestamp: "2026-09-02",
+        targetDate: "2026-09-04",
+        customerName: "Lilis",
+        items: [{ name: "Cream Puff Choco", qty: 2, category: "Cream Puff", note: "" }],
+        deliveryNote: ""
+    },
+    {
+        id: 2,
+        orderTimestamp: "2026-09-05",
+        targetDate: "2026-09-07",
+        customerName: "Annisa",
+        items: [
+            { name: "Sourdough Choco", qty: 2, category: "Sourdough", note: "" },
+            { name: "Sourdough Cranberry Cheese", qty: 1, category: "Sourdough", note: "Kejunya yang banyak" }
+        ],
+        deliveryNote: ""
+    }
+];
+
+let menus = JSON.parse(localStorage.getItem("hepin_menus")) || DEFAULT_MENUS;
+let profile = JSON.parse(localStorage.getItem("hepin_profile")) || DEFAULT_PROFILE;
+let orders = JSON.parse(localStorage.getItem("hepin_orders")) || DEFAULT_ORDERS;
+let cart = JSON.parse(localStorage.getItem("hepin_cart")) || {}; // { menuId: { qty, note } }
+let activeCategory = "Semua";
+let isAdminLoggedIn = false;
+let currentSlide = 0;
+let visitorChartInstance = null;
+
+// ================= INISIALISASI =================
+document.addEventListener("DOMContentLoaded", () => {
+    trackVisitor();
+    initSlider();
+    applyProfileToUI();
+    renderMenu();
+    updateCartBadge();
+    initDefaultDateFilters();
+});
+
+// ================= HELPER FORMAT =================
+function formatRupiah(num) {
+    return "Rp " + Number(num).toLocaleString("id-ID");
+}
+
+function formatIndoDate(dateStr, includeDay = true) {
+    if (!dateStr) return "-";
+    const d = new Date(dateStr + "T00:00:00");
+    const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"];
+    const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const dayName = days[d.getDay()];
+    const formatted = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    return includeDay ? `${dayName}, ${formatted}` : formatted;
+}
+
+function formatIndoDateParens(dateStr) {
+    if (!dateStr) return "-";
+    const d = new Date(dateStr + "T00:00:00");
+    const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"];
+    const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    return `${days[d.getDay()]} (${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()})`;
+}
+
+function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+// ================= SLIDER =================
+function initSlider() {
+    const slides = document.querySelectorAll(".slide");
+    const dotsContainer = document.getElementById("sliderDots");
+    dotsContainer.innerHTML = "";
+    slides.forEach((_, idx) => {
+        const dot = document.createElement("span");
+        dot.className = "dot" + (idx === 0 ? " active" : "");
+        dot.onclick = () => goToSlide(idx);
+        dotsContainer.appendChild(dot);
+    });
+    setInterval(() => changeSlide(1), 5000);
+}
+
+function goToSlide(index) {
+    const slides = document.querySelectorAll(".slide");
+    const dots = document.querySelectorAll(".dot");
+    slides[currentSlide].classList.remove("active");
+    dots[currentSlide].classList.remove("active");
+    currentSlide = (index + slides.length) % slides.length;
+    slides[currentSlide].classList.add("active");
+    dots[currentSlide].classList.add("active");
+}
+
+function changeSlide(step) {
+    goToSlide(currentSlide + step);
+}
+
+// ================= MENU & FILTER =================
+function filterMenu(category) {
+    activeCategory = category;
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.category === category);
+    });
+    renderMenu();
+}
+
+function renderMenu() {
+    const grid = document.getElementById("menuGrid");
+    const sortType = document.getElementById("sortPrice").value;
+
+    let filtered = activeCategory === "Semua"
+        ? [...menus]
+        : menus.filter(m => m.category === activeCategory);
+
+    if (sortType === "asc") filtered.sort((a, b) => a.price - b.price);
+    if (sortType === "desc") filtered.sort((a, b) => b.price - a.price);
+
+    grid.innerHTML = filtered.map(item => {
+        const cartItem = cart[item.id] || { qty: 0, note: "" };
+        const hasNote = cartItem.note && cartItem.note.trim() !== "";
+        return `
+            <div class="menu-card">
+                <div class="menu-img-wrap">
+                    <img src="${item.image}" alt="${item.name}" onerror="this.src='logo real pic bulet.png'">
+                    <span class="menu-cat-badge">${item.category}</span>
+                </div>
+                <div class="menu-body">
+                    <h3>${item.name}</h3>
+                    <p class="menu-desc">${item.desc || ""}</p>
+                    <div class="menu-price">${formatRupiah(item.price)}</div>
+                    <div class="menu-actions">
+                        <div class="qty-control">
+                            <button onclick="updateQty(${item.id}, -1)">-</button>
+                            <span>${cartItem.qty}</span>
+                            <button onclick="updateQty(${item.id}, 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function updateQty(menuId, delta) {
+    if (!cart[menuId]) cart[menuId] = { qty: 0, note: "" };
+    cart[menuId].qty = Math.max(0, cart[menuId].qty + delta);
+    if (cart[menuId].qty === 0 && !cart[menuId].note) {
+        delete cart[menuId];
+    }
+    localStorage.setItem("hepin_cart", JSON.stringify(cart));
+    updateCartBadge();
+    renderMenu();
+    if (document.getElementById("cartModal").classList.contains("open")) {
+        renderCartModal();
+    }
+}
+
+function updateCartBadge() {
+    const total = Object.values(cart).reduce((sum, item) => sum + (item.qty || 0), 0);
+    document.getElementById("cartBadge").textContent = total;
+}
+
+// // ================= MODAL CATATAN =================
+// function openNoteModal(menuId) {
+//     const menu = menus.find(m => m.id === menuId);
+//     if (!menu) return;
+//     document.getElementById("noteMenuId").value = menuId;
+//     document.getElementById("noteModalTitle").textContent = `Catatan: ${menu.name}`;
+//     document.getElementById("menuNoteInput").value = (cart[menuId] && cart[menuId].note) || "";
+//     document.getElementById("noteModal").classList.add("open");
+// }
+
+// function closeNoteModal() {
+//     document.getElementById("noteModal").classList.remove("open");
+// }
+
+// function saveMenuNote() {
+//     const menuId = Number(document.getElementById("noteMenuId").value);
+//     const note = document.getElementById("menuNoteInput").value.trim();
+//     if (!cart[menuId]) cart[menuId] = { qty: 1, note: "" };
+//     cart[menuId].note = note;
+//     localStorage.setItem("hepin_cart", JSON.stringify(cart));
+//     updateCartBadge();
+//     renderMenu();
+//     closeNoteModal();
+//     showToast("Catatan berhasil disimpan");
+// }
+
+// ================= KERANJANG & WHATSAPP =================
+function openCartModal() {
+    renderCartModal();
+    document.getElementById("cartModal").classList.add("open");
+}
+
+function closeCartModal() {
+    document.getElementById("cartModal").classList.remove("open");
+}
+
+function renderCartModal() {
+    const list = document.getElementById("cartItemsList");
+    const entries = Object.entries(cart).filter(([_, val]) => val.qty > 0);
+    let total = 0;
+
+    if (entries.length === 0) {
+        list.innerHTML = `<p style="text-align:center; color:#777; padding: 1.5rem 0;">Keranjang masih kosong. Yuk pilih menu favoritmu!</p>`;
+        document.getElementById("cartTotalPrice").textContent = "Rp 0";
+        return;
+    }
+
+    list.innerHTML = entries.map(([id, data]) => {
+        const menu = menus.find(m => m.id === Number(id));
+        if (!menu) return "";
+        const subtotal = menu.price * data.qty;
+        total += subtotal;
+        return `
+            <div class="cart-item">
+                <div class="cart-item-info">
+                    <strong>${menu.name}</strong>
+                    <span>${formatRupiah(menu.price)} × ${data.qty} = <b>${formatRupiah(subtotal)}</b></span>
+                    ${data.note ? `<div class="cart-item-note">Catatan: ${data.note}</div>` : ""}
+                </div>
+                <div class="qty-control">
+                    <button onclick="updateQty(${menu.id}, -1)">-</button>
+                    <span>${data.qty}</span>
+                    <button onclick="updateQty(${menu.id}, 1)">+</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    document.getElementById("cartTotalPrice").textContent = formatRupiah(total);
+}
+
+function validateOrderDate() {
+    const dateVal = document.getElementById("orderDate").value;
+    const warning = document.getElementById("dateWarning");
+    if (dateVal) {
+        warning.style.display = "none";
+        return true;
+    }
+    warning.style.display = "block";
+    return false;
+}
+
+function sendOrderToWA() {
+    const entries = Object.entries(cart).filter(([_, val]) => val.qty > 0);
+    if (entries.length === 0) {
+        showToast("Keranjang masih kosong!");
+        return;
+    }
+
+    if (!validateOrderDate()) {
+        return;
+    }
+
+    const customerName = document.getElementById("customerName").value.trim() || "Pelanggan";
+    const targetDate = document.getElementById("orderDate").value;
+    const deliveryNote = document.getElementById("deliveryNotes").value.trim();
+
+    let itemLines = [];
+    let notesLines = [];
+    let savedItems = [];
+
+    entries.forEach(([id, data]) => {
+        const menu = menus.find(m => m.id === Number(id));
+        if (!menu) return;
+        itemLines.push(`- ${menu.name} (${data.qty})`);
+        if (data.note) notesLines.push(`${menu.name}: ${data.note}`);
+        savedItems.push({ name: menu.name, qty: data.qty, category: menu.category, note: data.note || "" });
+    });
+
+    if (deliveryNote) notesLines.push(`Pengiriman: ${deliveryNote}`);
+
+    const sep = "=========================================";
+    let message = `${sep}\nHI, @hepin.dessert, aku mau pesan buat hari ${formatIndoDate(targetDate)}.\nDaftarnya:\n${itemLines.join("\n")}\n`;
+    if (notesLines.length > 0) {
+        message += `\n#Notes: ${notesLines.join("; ")}\n`;
+    }
+    message += `\nPelanggan,\n${customerName}\n${sep}`;
+
+    // Simpan ke riwayat pesanan admin
+    const todayStr = new Date().toISOString().split("T")[0];
+    orders.push({
+        id: Date.now(),
+        orderTimestamp: todayStr,
+        targetDate,
+        customerName,
+        items: savedItems,
+        deliveryNote
+    });
+    localStorage.setItem("hepin_orders", JSON.stringify(orders));
+
+    const waUrl = `https://wa.me/${profile.waNumber}?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, "_blank");
+
+    // Reset keranjang
+    cart = {};
+    localStorage.setItem("hepin_cart", JSON.stringify(cart));
+    updateCartBadge();
+    renderMenu();
+    closeCartModal();
+    showToast("Pesanan dicatat & diarahkan ke WhatsApp!");
+}
+
+// ================= STATISTIK PENGUNJUNG =================
+function trackVisitor() {
+    let logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+    const today = new Date().toISOString().split("T")[0];
+    logs[today] = (logs[today] || 0) + 1;
+    localStorage.setItem("hepin_visitors", JSON.stringify(logs));
+}
+
+function initDefaultDateFilters() {
+    const today = new Date();
+    const past14 = new Date();
+    past14.setDate(today.getDate() - 14);
+    const fmt = d => d.toISOString().split("T")[0];
+
+    document.getElementById("chartStartDate").value = fmt(past14);
+    document.getElementById("chartEndDate").value = fmt(today);
+    document.getElementById("topMenuStartDate").value = "2026-01-01";
+    document.getElementById("topMenuEndDate").value = fmt(today);
+}
+
+function renderStats() {
+    const logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+    const todayStr = new Date().toISOString().split("T")[0];
+    const monthPrefix = todayStr.slice(0, 7);
+
+    let daily = logs[todayStr] || 0;
+    let monthly = 0;
+    let total = 0;
+
+    Object.entries(logs).forEach(([date, count]) => {
+        total += count;
+        if (date.startsWith(monthPrefix)) monthly += count;
+    });
+
+    document.getElementById("statDaily").textContent = daily;
+    document.getElementById("statMonthly").textContent = monthly;
+    document.getElementById("statTotal").textContent = total;
+
+    updateVisitorChart();
+    renderTopMenus();
+}
+
+function updateVisitorChart() {
+    const startStr = document.getElementById("chartStartDate").value;
+    const endStr = document.getElementById("chartEndDate").value;
+    const logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+
+    let labels = [];
+    let values = [];
+    let curr = new Date(startStr + "T00:00:00");
+    const end = new Date(endStr + "T00:00:00");
+
+    while (curr <= end) {
+        const key = curr.toISOString().split("T")[0];
+        labels.push(key.slice(5));
+        values.push(logs[key] || 0);
+        curr.setDate(curr.getDate() + 1);
+    }
+
+    const ctx = document.getElementById("visitorChart").getContext("2d");
+    if (visitorChartInstance) visitorChartInstance.destroy();
+
+    visitorChartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels,
+            datasets: [{
+                label: "Kunjungan",
+                data: values,
+                borderColor: "#331806",
+                backgroundColor: "rgba(240, 215, 193, 0.5)",
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+}
+
+function renderTopMenus() {
+    const start = document.getElementById("topMenuStartDate").value;
+    const end = document.getElementById("topMenuEndDate").value;
+    const counts = {};
+
+    orders.forEach(ord => {
+        if ((!start || ord.targetDate >= start) && (!end || ord.targetDate <= end)) {
+            ord.items.forEach(it => {
+                counts[it.name] = (counts[it.name] || 0) + it.qty;
+            });
+        }
+    });
+
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const container = document.getElementById("topMenusList");
+    if (sorted.length === 0) {
+        container.innerHTML = "<p>Belum ada pesanan pada rentang tanggal ini.</p>";
+        return;
+    }
+    container.innerHTML = sorted.map(([name, qty], i) => `
+        <div style="display:flex; justify-content:space-between; padding:0.5rem 0; border-bottom:1px solid #f0d7c1;">
+            <span><strong>#${i + 1}</strong> ${name}</span>
+            <strong>${qty} pcs</strong>
+        </div>
+    `).join("");
+}
+
+// ================= ADMIN AUTH & NAVIGATION =================
+function toggleMobileMenu() {
+    document.getElementById("navLinks").classList.toggle("open");
+}
+
+function openAdminPortal() {
+    if (isAdminLoggedIn) {
+        showAdminView();
+    } else {
+        document.getElementById("loginModal").classList.add("open");
+    }
+}
+
+function closeLoginModal() {
+    document.getElementById("loginModal").classList.remove("open");
+}
+
+function handleAdminLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById("loginUsername").value.trim();
+    const p = document.getElementById("loginPassword").value;
+
+    if (u === profile.username && p === profile.password) {
+        isAdminLoggedIn = true;
+        document.getElementById("loginError").style.display = "none";
+        closeLoginModal();
+        showAdminView();
+    } else {
+        document.getElementById("loginError").style.display = "block";
+    }
+}
+
+function showAdminView() {
+    document.getElementById("customerView").style.display = "none";
+    document.getElementById("adminView").style.display = "block";
+    document.getElementById("adminDisplayName").textContent = profile.name;
+    renderStats();
+    renderOrdersTable();
+    renderAdminMenuTable();
+    loadProfileForm();
+}
+
+function showCustomerView() {
+    document.getElementById("adminView").style.display = "none";
+    document.getElementById("customerView").style.display = "block";
+}
+
+function logoutAdmin() {
+    isAdminLoggedIn = false;
+    showCustomerView();
+    showToast("Berhasil keluar dari akun Admin");
+}
+
+function switchAdminTab(tabId, btn) {
+    document.querySelectorAll(".admin-tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".admin-tab-content").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + tabId).classList.add("active");
+}
+
+// ================= DAFTAR PESANAN (KALENDER & SORT) =================
+function renderOrdersTable() {
+    const tbody = document.getElementById("ordersTableBody");
+    const sortVal = document.getElementById("ordersSort")?.value || "newest";
+
+    // Simpan index asli dari array orders agar tombol Copy tetap akurat
+    let indexedOrders = orders.map((ord, originalIdx) => ({ ord, originalIdx }));
+
+    const getTotalQty = o => o.items.reduce((s, i) => s + i.qty, 0);
+
+    switch (sortVal) {
+        case "orderDate-asc":
+            indexedOrders.sort((a, b) => a.ord.orderTimestamp.localeCompare(b.ord.orderTimestamp));
+            break;
+        case "orderDate-desc":
+            indexedOrders.sort((a, b) => b.ord.orderTimestamp.localeCompare(a.ord.orderTimestamp));
+            break;
+        case "targetDate-asc":
+            indexedOrders.sort((a, b) => a.ord.targetDate.localeCompare(b.ord.targetDate));
+            break;
+        case "targetDate-desc":
+            indexedOrders.sort((a, b) => b.ord.targetDate.localeCompare(a.ord.targetDate));
+            break;
+        case "name-asc":
+            indexedOrders.sort((a, b) => a.ord.customerName.localeCompare(b.ord.customerName));
+            break;
+        case "name-desc":
+            indexedOrders.sort((a, b) => b.ord.customerName.localeCompare(a.ord.customerName));
+            break;
+        case "qty-asc":
+            indexedOrders.sort((a, b) => getTotalQty(a.ord) - getTotalQty(b.ord));
+            break;
+        case "qty-desc":
+            indexedOrders.sort((a, b) => getTotalQty(b.ord) - getTotalQty(a.ord));
+            break;
+        default: // newest
+            indexedOrders.reverse();
+            break;
+    }
+
+    tbody.innerHTML = indexedOrders.map(({ ord, originalIdx }, idx) => {
+        const listStr = ord.items.map(i => `${i.name} (${i.qty})`).join("<br>");
+        const totalQty = getTotalQty(ord);
+        const notes = ord.items.filter(i => i.note).map(i => `${i.name}: ${i.note}`);
+        if (ord.deliveryNote) notes.push(ord.deliveryNote);
+
+        return `
+            <tr data-order-index="${originalIdx}">
+                <td>${idx + 1}</td>
+                <td>${ord.orderTimestamp}</td>
+                <td>${ord.targetDate}</td>
+                <td>${ord.customerName}</td>
+                <td>${listStr}</td>
+                <td>${totalQty}</td>
+                <td>${notes.join("; ") || "-"}</td>
+            </tr>
+        `;
+    }).join("");
+
+    filterOrdersTable();
+}
+
+function filterOrdersTable() {
+    const fNo = document.getElementById("filterNo")?.value.toLowerCase() || "";
+    const fOrderDate = document.getElementById("filterOrderDate")?.value || "";
+    const fTargetDate = document.getElementById("filterTargetDate")?.value || "";
+    const fName = document.getElementById("filterName")?.value.toLowerCase() || "";
+    const fMenu = document.getElementById("filterMenu")?.value.toLowerCase() || "";
+    const fQty = document.getElementById("filterQty")?.value.trim() || "";
+    const fNote = document.getElementById("filterNote")?.value.toLowerCase() || "";
+
+    const rows = document.querySelectorAll("#ordersTableBody tr");
+
+    rows.forEach(row => {
+        const c = row.cells;
+        const matchNo = !fNo || c[0].textContent.toLowerCase().includes(fNo);
+        const matchOrderDate = !fOrderDate || c[1].textContent.trim() === fOrderDate;
+        const matchTargetDate = !fTargetDate || c[2].textContent.trim() === fTargetDate;
+        const matchName = !fName || c[3].textContent.toLowerCase().includes(fName);
+        const matchMenu = !fMenu || c[4].textContent.toLowerCase().includes(fMenu);
+        const matchQty = !fQty || c[5].textContent.trim() === fQty;
+        const matchNote = !fNote || c[6].textContent.toLowerCase().includes(fNote);
+
+        row.style.display = (matchNo && matchOrderDate && matchTargetDate && matchName && matchMenu && matchQty && matchNote) ? "" : "none";
+    });
+}
+
+function resetOrdersFilter() {
+    document.getElementById("filterNo").value = "";
+    document.getElementById("filterOrderDate").value = "";
+    document.getElementById("filterTargetDate").value = "";
+    document.getElementById("filterName").value = "";
+    document.getElementById("filterMenu").value = "";
+    document.getElementById("filterQty").value = "";
+    document.getElementById("filterNote").value = "";
+    document.getElementById("ordersSort").value = "newest";
+    renderOrdersTable();
+}
+function copyOrdersToClipboard() {
+    const visibleRows = Array.from(document.querySelectorAll("#ordersTableBody tr")).filter(r => r.style.display !== "none");
+    const filteredOrders = visibleRows.map(r => orders[Number(r.dataset.orderIndex)]);
+
+    if (filteredOrders.length === 0) {
+        showToast("Tidak ada data pesanan untuk disalin");
+        return;
+    }
+
+    const grouped = {};
+    filteredOrders.forEach(ord => {
+        if (!grouped[ord.targetDate]) grouped[ord.targetDate] = [];
+        grouped[ord.targetDate].push(ord);
+    });
+
+    const sep = "=========================================";
+    let textPerCustomer = `${sep}\nDAFTAR PESANAN PER PEMESAN\n`;
+    let textRecap = `${sep}\nREKAPITULASI TOTAL PESANAN\n`;
+
+    Object.keys(grouped).sort().forEach(dateKey => {
+        const dateHeader = formatIndoDateParens(dateKey);
+        textPerCustomer += `\n${dateHeader}\n`;
+        textRecap += `\n${dateHeader}\n`;
+
+        const recapItems = {};
+        const recapNotes = [];
+
+        grouped[dateKey].forEach(ord => {
+            textPerCustomer += `${ord.customerName}\n`;
+            ord.items.forEach(it => {
+                textPerCustomer += `- ${it.name} (${it.qty})\n`;
+                if (!recapItems[it.name]) recapItems[it.name] = { total: 0, buyers: [] };
+                recapItems[it.name].total += it.qty;
+                recapItems[it.name].buyers.push(`${ord.customerName}: ${it.qty}`);
+                if (it.note) {
+                    textPerCustomer += `#Notes: ${it.note}\n`;
+                    recapNotes.push(`- ${ord.customerName}: ${it.note}`);
+                }
+            });
+            if (ord.deliveryNote) {
+                textPerCustomer += `#Notes: ${ord.deliveryNote}\n`;
+                recapNotes.push(`- ${ord.customerName}: ${ord.deliveryNote}`);
+            }
+        });
+
+        Object.entries(recapItems).forEach(([name, data]) => {
+            textRecap += `- ${name} : ${data.total} pcs (${data.buyers.join(", ")})\n`;
+        });
+        if (recapNotes.length > 0) {
+            textRecap += `#Notes:\n${recapNotes.join("\n")}\n`;
+        }
+    });
+
+    const finalText = `${textPerCustomer}${textRecap}${sep}`;
+    navigator.clipboard.writeText(finalText).then(() => {
+        showToast("Rekap pesanan berhasil disalin ke Clipboard!");
+    });
+}
+
+// ================= KELOLA MENU ADMIN (DENGAN FILTER & SORT) =================
+function renderAdminMenuTable() {
+    const tbody = document.getElementById("adminMenuTableBody");
+    const catFilter = document.getElementById("adminMenuCategoryFilter")?.value || "Semua";
+    const sortVal = document.getElementById("adminMenuSort")?.value || "default";
+
+    let list = catFilter === "Semua"
+        ? [...menus]
+        : menus.filter(m => m.category === catFilter);
+
+    if (sortVal === "name-asc") list.sort((a, b) => a.name.localeCompare(b.name));
+    if (sortVal === "name-desc") list.sort((a, b) => b.name.localeCompare(a.name));
+    if (sortVal === "price-asc") list.sort((a, b) => a.price - b.price);
+    if (sortVal === "price-desc") list.sort((a, b) => b.price - a.price);
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Tidak ada menu pada kategori ini.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = list.map(m => `
+        <tr>
+            <td><img src="${m.image}" class="thumb-img" onerror="this.src='logo real pic bulet.png'"></td>
+            <td><strong>${m.name}</strong><br><small>${m.desc || ""}</small></td>
+            <td>${m.category}</td>
+            <td>${formatRupiah(m.price)}</td>
+            <td>
+                <button class="btn-secondary" style="padding:0.35rem 0.7rem;" onclick="openMenuFormModal(${m.id})"><i class="fa-solid fa-pen"></i></button>
+                <button class="btn-danger" style="padding:0.35rem 0.7rem;" onclick="deleteMenuItem(${m.id})"><i class="fa-solid fa-trash"></i></button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+function openMenuFormModal(menuId = null) {
+    document.getElementById("editMenuId").value = menuId || "";
+    if (menuId) {
+        const m = menus.find(x => x.id === menuId);
+        document.getElementById("menuFormTitle").textContent = "Edit Menu";
+        document.getElementById("editMenuName").value = m.name;
+        document.getElementById("editMenuCategory").value = m.category;
+        document.getElementById("editMenuPrice").value = m.price;
+        document.getElementById("editMenuImage").value = m.image;
+        document.getElementById("editMenuDesc").value = m.desc || "";
+    } else {
+        document.getElementById("menuFormTitle").textContent = "Tambah Menu Baru";
+        document.getElementById("editMenuName").value = "";
+        document.getElementById("editMenuCategory").value = "Sourdough";
+        document.getElementById("editMenuPrice").value = "";
+        document.getElementById("editMenuImage").value = "";
+        document.getElementById("editMenuDesc").value = "";
+    }
+    document.getElementById("menuFormModal").classList.add("open");
+}
+
+function closeMenuFormModal() {
+    document.getElementById("menuFormModal").classList.remove("open");
+}
+
+function saveMenuItem(e) {
+    e.preventDefault();
+    const id = document.getElementById("editMenuId").value;
+    const item = {
+        id: id ? Number(id) : Date.now(),
+        name: document.getElementById("editMenuName").value.trim(),
+        category: document.getElementById("editMenuCategory").value,
+        price: Number(document.getElementById("editMenuPrice").value),
+        image: document.getElementById("editMenuImage").value.trim(),
+        desc: document.getElementById("editMenuDesc").value.trim()
+    };
+
+    if (id) {
+        menus = menus.map(m => m.id === Number(id) ? item : m);
+        showToast("Menu berhasil diperbarui");
+    } else {
+        menus.push(item);
+        showToast("Menu baru berhasil ditambahkan");
+    }
+    localStorage.setItem("hepin_menus", JSON.stringify(menus));
+    renderAdminMenuTable();
+    renderMenu();
+    closeMenuFormModal();
+}
+
+function deleteMenuItem(id) {
+    if (!confirm("Hapus menu ini dari daftar?")) return;
+    menus = menus.filter(m => m.id !== id);
+    localStorage.setItem("hepin_menus", JSON.stringify(menus));
+    renderAdminMenuTable();
+    renderMenu();
+    showToast("Menu berhasil dihapus");
+}
+
+// ================= PROFIL ADMIN =================
+function loadProfileForm() {
+    document.getElementById("profName").value = profile.name;
+    document.getElementById("profUsername").value = profile.username;
+    document.getElementById("profWa").value = profile.waNumber;
+    document.getElementById("profIg").value = profile.instagram;
+    document.getElementById("profPassword").value = "";
+}
+
+function saveAdminProfile(e) {
+    e.preventDefault();
+    profile.name = document.getElementById("profName").value.trim();
+    profile.username = document.getElementById("profUsername").value.trim();
+    profile.waNumber = document.getElementById("profWa").value.trim().replace(/\D/g, "");
+    profile.instagram = document.getElementById("profIg").value.trim();
+    const newPass = document.getElementById("profPassword").value;
+    if (newPass) profile.password = newPass;
+
+    localStorage.setItem("hepin_profile", JSON.stringify(profile));
+    document.getElementById("adminDisplayName").textContent = profile.name;
+    applyProfileToUI();
+    showToast("Profil & pengaturan toko berhasil disimpan");
+}
+
+function applyProfileToUI() {
+    const igLink = document.getElementById("footerIgLink");
+    if (igLink) igLink.href = profile.instagram;
+}
