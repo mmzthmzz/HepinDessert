@@ -381,17 +381,17 @@ function sendOrderToWA() {
     }
     message += `\nPelanggan,\n${customerName}\n${sep}`;
 
-    // Simpan ke riwayat pesanan admin
-    const todayStr = new Date().toISOString().split("T")[0];
-    orders.push({
-        id: Date.now(),
-        orderTimestamp: todayStr,
-        targetDate,
-        customerName,
-        items: savedItems,
-        deliveryNote
-    });
-    localStorage.setItem("hepin_orders", JSON.stringify(orders));
+    // // Simpan ke riwayat pesanan admin
+    // const todayStr = new Date().toISOString().split("T")[0];
+    // orders.push({
+    //     id: Date.now(),
+    //     orderTimestamp: todayStr,
+    //     targetDate,
+    //     customerName,
+    //     items: savedItems,
+    //     deliveryNote
+    // });
+    // localStorage.setItem("hepin_orders", JSON.stringify(orders));
     // Simpan ke riwayat pesanan admin (localStorage)
     const todayStr = new Date().toISOString().split("T")[0];
     const newOrder = {
@@ -412,7 +412,7 @@ function sendOrderToWA() {
 
         fetch(GOOGLE_SHEET_URL, {
             method: "POST",
-            mode: "no-cors", // Penting agar tidak terblokir CORS di browser
+            mode: "no-cors",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 id: newOrder.id,
@@ -433,12 +433,6 @@ function sendOrderToWA() {
     const waUrl = `https://wa.me/${profile.waNumber}?text=${encodeURIComponent(message)}`;
     window.open(waUrl, "_blank");
 
-    // Refresh tabel pesanan & statistik admin secara langsung
-    if (typeof renderOrdersTable === "function") renderOrdersTable();
-    if (typeof renderTopMenus === "function") renderTopMenus();
-
-    const waUrl = `https://wa.me/${profile.waNumber}?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, "_blank");
 
 
     // Reset keranjang
