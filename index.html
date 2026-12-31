@@ -468,20 +468,25 @@
                 </div>
                 <div class="form-group">
                     <label>Kategori</label>
-                    <select id="editMenuCategory" required>
+                    <select id="editMenuCategory" required onchange="toggleNewCategoryInput()">
                         <option value="Sourdough">Sourdough</option>
                         <option value="Cream Puff">Cream Puff</option>
                         <option value="Bolu Kukus">Bolu Kukus</option>
                         <option value="Banoffee">Banoffee</option>
+                        <option value="__new__">+ Tambah Kategori Baru...</option>
                     </select>
+                    <input type="text" id="newCategoryInput" placeholder="Ketik nama kategori baru..." style="display: none; margin-top: 8px;">
                 </div>
                 <div class="form-group">
                     <label>Harga (Angka saja, Rp)</label>
                     <input type="number" id="editMenuPrice" required min="0">
                 </div>
                 <div class="form-group">
-                    <label>Nama File / URL Gambar Menu</label>
-                    <input type="text" id="editMenuImage" required placeholder="Contoh: Sourdough.jpeg">
+                    <label>Gambar Menu (Nama File / URL)</label>
+                    <input type="text" id="editMenuImage" placeholder="Contoh: Sourdough.jpeg atau URL">
+                    <small style="display:block; margin: 6px 0 4px; color:#5c3317;">Atau upload gambar dari perangkat (maks. disarankan &lt; 1 MB):</small>
+                    <input type="file" id="editMenuImageFile" accept="image/*" onchange="handleImageUpload(event)">
+                    <img id="imagePreview" src="" alt="Preview" style="display:none; width:80px; height:80px; object-fit:cover; border-radius:8px; margin-top:8px; border:1px solid #f0d7c1;">
                 </div>
                 <div class="form-group">
                     <label>Keterangan Singkat (Opsional)</label>
@@ -495,6 +500,16 @@
         </div>
     </div>
 
+    <!-- FLOATING CART BAR (ALA GOFOOD) -->
+    <div id="floatingCartBar" class="floating-cart-bar" onclick="openCartModal()">
+        <div class="floating-cart-info">
+            <strong id="floatingCartQty">0 item</strong>
+            <span id="floatingCartTotal">Rp 0</span>
+        </div>
+        <div class="floating-cart-action">
+            Periksa Keranjang <i class="fa-solid fa-basket-shopping"></i>
+        </div>
+    </div>
     <div id="toast" class="toast"></div>
 
     <script src="script.js"></script>

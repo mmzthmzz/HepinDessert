@@ -851,3 +851,64 @@ body {
     flex-wrap: wrap;
     gap: 0.5rem;
 }
+/* ================= FLOATING CART BAR (ALA GOFOOD) ================= */
+.floating-cart-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(150%);
+    width: 92%;
+    max-width: 520px;
+    background: var(--brown);
+    color: var(--white);
+    padding: 0.85rem 1.25rem;
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(51, 24, 6, 0.35);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    z-index: 1500;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.floating-cart-bar.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.floating-cart-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.floating-cart-info strong {
+    font-size: 0.85rem;
+    color: var(--cream);
+}
+
+.floating-cart-info span {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.floating-cart-action {
+    background: var(--cream);
+    color: var(--brown);
+    padding: 0.45rem 0.95rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Sedikit naikkan posisi toast agar tidak bertabrakan dengan bar melayang */
+.toast {
+    bottom: 92px;
+}

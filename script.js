@@ -67,6 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
     trackVisitor();
     initSlider();
     applyProfileToUI();
+    syncCategoryDropdowns();
     renderMenu();
     updateCartBadge();
     initDefaultDateFilters();
@@ -190,10 +191,37 @@ function updateQty(menuId, delta) {
     }
 }
 
-function updateCartBadge() {
-    const total = Object.values(cart).reduce((sum, item) => sum + (item.qty || 0), 0);
-    document.getElementById("cartBadge").textContent = total;
-}
+// === fungsi chart badge lama
+// function updateCartBadge() {
+//     const total = Object.values(cart).reduce((sum, item) => sum + (item.qty || 0), 0);
+//     document.getElementById("cartBadge").textContent = total;
+// }
+    function updateCartBadge() {
+        let totalQty = 0;
+        let totalPrice = 0;
+
+        Object.entries(cart).forEach(([id, data]) => {
+            if (data.qty > 0) {
+                const menu = menus.find(m => m.id === Number(id));
+                totalQty += data.qty;
+                if (menu) totalPrice += menu.price * data.qty;
+            }
+        });
+
+        document.getElementById("cartBadge").textContent = totalQty;
+
+        // Kontrol Floating Cart Bar (Ala GoFood)
+        const bar = document.getElementById("floatingCartBar");
+        if (bar) {
+            document.getElementById("floatingCartQty").textContent = `${totalQty} item dipilih`;
+            document.getElementById("floatingCartTotal").textContent = formatRupiah(totalPrice);
+            if (totalQty > 0) {
+                bar.classList.add("show");
+            } else {
+                bar.classList.remove("show");
+            }
+        }
+    }
 
 // // ================= MODAL CATATAN =================
 // function openNoteModal(menuId) {
@@ -694,16 +722,97 @@ function renderAdminMenuTable() {
     `).join("");
 }
 
+// Variabel sementara untuk menampung gambar upload (Base64)
+let uploadedImageData = "";
+
+function getAllCategories() {
+    const defaultCats = ["Sourdough", "Cream Puff", "Bolu Kukus", "Banoffee"];
+    const menuCats = menus.map(m => m.category).filter(Boolean);
+    return [...new Set([...defaultCats, ...menuCats])];
+}
+
+function syncCategoryDropdowns() {
+    const cats = getAllCategories();
+
+    // 1. Update tombol filter di halaman pelanggan
+    const custFilter = document.getElementById("categoryFilters");
+    if (custFilter) {
+        custFilter.innerHTML = `<button class="filter-btn ${activeCategory === 'Semua' ? 'active' : ''}" data-category="Semua" onclick="filterMenu('Semua')">Semua</button>` +
+            cats.map(c => `<button class="filter-btn ${activeCategory === c ? 'active' : ''}" data-category="${c}" onclick="filterMenu('${c}')">${c}</button>`).join("");
+    }
+
+    // 2. Update dropdown filter di halaman Kelola Menu Admin
+    const adminFilter = document.getElementById("adminMenuCategoryFilter");
+    if (adminFilter) {
+        const currentVal = adminFilter.value || "Semua";
+        adminFilter.innerHTML = `<option value="Semua">Semua Kategori</option>` +
+            cats.map(c => `<option value="${c}">${c}</option>`).join("");
+        adminFilter.value = cats.includes(currentVal) ? currentVal : "Semua";
+    }
+
+    // 3. Update dropdown kategori di form Tambah/Edit Menu
+    const formCat = document.getElementById("editMenuCategory");
+    if (formCat) {
+        formCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("") +
+            `<option value="__new__">+ Tambah Kategori Baru...</option>`;
+    }
+}
+
+function toggleNewCategoryInput() {
+    const sel = document.getElementById("editMenuCategory").value;
+    const input = document.getElementById("newCategoryInput");
+    if (sel === "__new__") {
+        input.style.display = "block";
+        input.required = true;
+        input.focus();
+    } else {
+        input.style.display = "none";
+        input.required = false;
+        input.value = "";
+    }
+}
+
+function handleImageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        uploadedImageData = e.target.result;
+        const preview = document.getElementById("imagePreview");
+        preview.src = uploadedImageData;
+        preview.style.display = "block";
+    };
+    reader.readAsDataURL(file);
+}
+
 function openMenuFormModal(menuId = null) {
+    syncCategoryDropdowns();
+    uploadedImageData = "";
+    document.getElementById("editMenuImageFile").value = "";
+    document.getElementById("newCategoryInput").style.display = "none";
+    document.getElementById("newCategoryInput").required = false;
+    document.getElementById("newCategoryInput").value = "";
+
+    const preview = document.getElementById("imagePreview");
     document.getElementById("editMenuId").value = menuId || "";
+
     if (menuId) {
         const m = menus.find(x => x.id === menuId);
         document.getElementById("menuFormTitle").textContent = "Edit Menu";
         document.getElementById("editMenuName").value = m.name;
         document.getElementById("editMenuCategory").value = m.category;
         document.getElementById("editMenuPrice").value = m.price;
-        document.getElementById("editMenuImage").value = m.image;
+        document.getElementById("editMenuImage").value = m.image.startsWith("data:image") ? "" : m.image;
         document.getElementById("editMenuDesc").value = m.desc || "";
+
+        if (m.image.startsWith("data:image")) {
+            uploadedImageData = m.image;
+            preview.src = m.image;
+            preview.style.display = "block";
+        } else {
+            preview.style.display = "none";
+        }
     } else {
         document.getElementById("menuFormTitle").textContent = "Tambah Menu Baru";
         document.getElementById("editMenuName").value = "";
@@ -711,6 +820,7 @@ function openMenuFormModal(menuId = null) {
         document.getElementById("editMenuPrice").value = "";
         document.getElementById("editMenuImage").value = "";
         document.getElementById("editMenuDesc").value = "";
+        preview.style.display = "none";
     }
     document.getElementById("menuFormModal").classList.add("open");
 }
@@ -718,6 +828,46 @@ function openMenuFormModal(menuId = null) {
 function closeMenuFormModal() {
     document.getElementById("menuFormModal").classList.remove("open");
 }
+
+function saveMenuItem(e) {
+    e.preventDefault();
+    const id = document.getElementById("editMenuId").value;
+
+    let category = document.getElementById("editMenuCategory").value;
+    if (category === "__new__") {
+        category = document.getElementById("newCategoryInput").value.trim();
+        if (!category) {
+            showToast("Harap ketik nama kategori baru!");
+            return;
+        }
+    }
+
+    const imageInputText = document.getElementById("editMenuImage").value.trim();
+    const finalImage = uploadedImageData || imageInputText || "logo real pic bulet.png";
+
+    const item = {
+        id: id ? Number(id) : Date.now(),
+        name: document.getElementById("editMenuName").value.trim(),
+        category,
+        price: Number(document.getElementById("editMenuPrice").value),
+        image: finalImage,
+        desc: document.getElementById("editMenuDesc").value.trim()
+    };
+
+    if (id) {
+        menus = menus.map(m => m.id === Number(id) ? item : m);
+        showToast("Menu berhasil diperbarui");
+    } else {
+        menus.push(item);
+        showToast("Menu baru berhasil ditambahkan");
+    }
+    localStorage.setItem("hepin_menus", JSON.stringify(menus));
+    syncCategoryDropdowns();
+    renderAdminMenuTable();
+    renderMenu();
+    closeMenuFormModal();
+}
+
 
 function saveMenuItem(e) {
     e.preventDefault();
