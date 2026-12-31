@@ -52,13 +52,14 @@ const DEFAULT_ORDERS = [
         deliveryNote: ""
     }
 ];
+const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbz1hSycLwwNxkwPNWq-DFxqWz1yCEvZB2INX30As9ASN4kCGoOgkMtVEe9I_SVw8yE1JA/exec";
 
 let menus = JSON.parse(localStorage.getItem("hepin_menus")) || DEFAULT_MENUS;
 let profile = JSON.parse(localStorage.getItem("hepin_profile")) || DEFAULT_PROFILE;
 let orders = JSON.parse(localStorage.getItem("hepin_orders")) || DEFAULT_ORDERS;
 let cart = JSON.parse(localStorage.getItem("hepin_cart")) || {}; // { menuId: { qty, note } }
 let activeCategory = "Semua";
-let isAdminLoggedIn = false;
+let isAdminLoggedIn = localStorage.getItem("hepin_admin_logged_in") === "true";
 let currentSlide = 0;
 let visitorChartInstance = null;
 
@@ -71,6 +72,12 @@ document.addEventListener("DOMContentLoaded", () => {
     renderMenu();
     updateCartBadge();
     initDefaultDateFilters();
+    setMinOrderDate(); // <-- untuk perbaikan poin 3 (H-1)
+
+    // Pertahankan halaman admin jika sebelumnya sudah login
+    if (isAdminLoggedIn) {
+        showAdminView();
+    }
 });
 
 // ================= HELPER FORMAT =================
@@ -96,12 +103,18 @@ function formatIndoDateParens(dateStr) {
     return `${days[d.getDay()]} (${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()})`;
 }
 
+let toastTimer;
 function showToast(msg) {
     const t = document.getElementById("toast");
+    if (!t) return;
     t.textContent = msg;
     t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2600);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        t.classList.remove("show");
+    }, 2600);
 }
+
 
 // ================= SLIDER =================
 function initSlider() {
@@ -293,17 +306,44 @@ function renderCartModal() {
 
     document.getElementById("cartTotalPrice").textContent = formatRupiah(total);
 }
+function getTomorrowDateStr() {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const y = tomorrow.getFullYear();
+    const m = String(tomorrow.getMonth() + 1).padStart(2, "0");
+    const d = String(tomorrow.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+}
+
+function setMinOrderDate() {
+    const dateInput = document.getElementById("orderDate");
+    if (dateInput) {
+        dateInput.min = getTomorrowDateStr();
+    }
+}
 
 function validateOrderDate() {
-    const dateVal = document.getElementById("orderDate").value;
+    const dateInput = document.getElementById("orderDate");
+    const dateVal = dateInput.value;
     const warning = document.getElementById("dateWarning");
-    if (dateVal) {
-        warning.style.display = "none";
-        return true;
+    const minDate = getTomorrowDateStr();
+
+    if (!dateVal) {
+        warning.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Harap isi tanggal pengiriman/pengambilan terlebih dahulu!`;
+        warning.style.display = "block";
+        return false;
     }
-    warning.style.display = "block";
-    return false;
+
+    if (dateVal < minDate) {
+        warning.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Pemesanan maksimal H-1. Minimal pilih tanggal ${formatIndoDate(minDate, false)}.`;
+        warning.style.display = "block";
+        return false;
+    }
+
+    warning.style.display = "none";
+    return true;
 }
+
 
 function sendOrderToWA() {
     const entries = Object.entries(cart).filter(([_, val]) => val.qty > 0);
@@ -352,9 +392,54 @@ function sendOrderToWA() {
         deliveryNote
     });
     localStorage.setItem("hepin_orders", JSON.stringify(orders));
+    // Simpan ke riwayat pesanan admin (localStorage)
+    const todayStr = new Date().toISOString().split("T")[0];
+    const newOrder = {
+        id: Date.now(),
+        orderTimestamp: todayStr,
+        targetDate,
+        customerName,
+        items: savedItems,
+        deliveryNote
+    };
+    orders.push(newOrder);
+    localStorage.setItem("hepin_orders", JSON.stringify(orders));
+
+    // Kirim juga ke Google Sheets (Google Drive)
+    if (GOOGLE_SHEET_URL && !GOOGLE_SHEET_URL.includes("KODE_DEPLOY_ANDA")) {
+        const itemsText = savedItems.map(i => `${i.name} (${i.qty})`).join(", ");
+        const totalQty = savedItems.reduce((sum, i) => sum + i.qty, 0);
+
+        fetch(GOOGLE_SHEET_URL, {
+            method: "POST",
+            mode: "no-cors", // Penting agar tidak terblokir CORS di browser
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                id: newOrder.id,
+                orderTimestamp: newOrder.orderTimestamp,
+                targetDate: newOrder.targetDate,
+                customerName: newOrder.customerName,
+                itemsText: itemsText,
+                totalQty: totalQty,
+                notes: notesLines.join("; ")
+            })
+        }).catch(err => console.error("Gagal kirim ke Google Sheets:", err));
+    }
+
+    // Refresh tabel pesanan & statistik admin secara langsung
+    if (typeof renderOrdersTable === "function") renderOrdersTable();
+    if (typeof renderTopMenus === "function") renderTopMenus();
 
     const waUrl = `https://wa.me/${profile.waNumber}?text=${encodeURIComponent(message)}`;
     window.open(waUrl, "_blank");
+
+    // Refresh tabel pesanan & statistik admin secara langsung
+    if (typeof renderOrdersTable === "function") renderOrdersTable();
+    if (typeof renderTopMenus === "function") renderTopMenus();
+
+    const waUrl = `https://wa.me/${profile.waNumber}?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, "_blank");
+
 
     // Reset keranjang
     cart = {};
@@ -495,12 +580,14 @@ function handleAdminLogin(e) {
 
     if (u === profile.username && p === profile.password) {
         isAdminLoggedIn = true;
+        localStorage.setItem("hepin_admin_logged_in", "true"); // <-- tambahkan ini
         document.getElementById("loginError").style.display = "none";
         closeLoginModal();
         showAdminView();
     } else {
         document.getElementById("loginError").style.display = "block";
     }
+
 }
 
 function showAdminView() {
@@ -520,9 +607,11 @@ function showCustomerView() {
 
 function logoutAdmin() {
     isAdminLoggedIn = false;
+    localStorage.removeItem("hepin_admin_logged_in"); // <-- tambahkan ini
     showCustomerView();
     showToast("Berhasil keluar dari akun Admin");
 }
+
 
 function switchAdminTab(tabId, btn) {
     document.querySelectorAll(".admin-tab").forEach(b => b.classList.remove("active"));

@@ -783,21 +783,25 @@ body {
 /* ================= TOAST ================= */
 .toast {
     position: fixed;
-    bottom: 24px;
+    bottom: 92px;
     left: 50%;
-    transform: translateX(-50%) translateY(100px);
+    transform: translateX(-50%) translateY(30px);
     background: var(--brown);
     color: var(--white);
     padding: 0.7rem 1.4rem;
     border-radius: 25px;
     font-size: 0.9rem;
     z-index: 3000;
-    transition: transform 0.3s ease;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
 .toast.show {
     transform: translateX(-50%) translateY(0);
+    opacity: 1;
 }
+
 
 /* ================= RESPONSIVE ================= */
 @media (max-width: 768px) {
