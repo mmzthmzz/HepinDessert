@@ -149,11 +149,11 @@ document.addEventListener("DOMContentLoaded", () => {
     setMinOrderDate(); // <-- untuk perbaikan poin 3 (H-1)
     syncFromCloud(); // Tarik data terbaru dari Google Sheets saat web dibuka!
     // Pertahankan halaman admin jika sebelumnya sudah login
-    if (isAdminLoggedIn) {
-        showAdminView();
-    } else {
+    // if (isAdminLoggedIn) {
+    //     showAdminView();
+    // } else {
         checkAdminUrl(); // Cek apakah URL berakhiran #admin
-    }
+    // }
 });
 
 // ================= HELPER FORMAT =================
@@ -719,6 +719,8 @@ function renderTopMenus() {
 function checkAdminUrl() {
     if (window.location.hash === "#dapur_hepin") {
         openAdminPortal();
+    } else {
+        showCustomerView();
     }
 }
 
