@@ -1,4 +1,77 @@
 // ================= DATA DEFAULT & LOCAL STORAGE =================
+const DEFAULT_HERO_SLIDES = [
+    {
+        badge: "Pre-Order Maksimal H-1",
+        title: "Banoffee Creamy & Karamel Lumer",
+        desc: "Perpaduan biskuit renyah, pisang segar, dan krim lembut yang bikin nagih di setiap suapan.",
+        image: "Banoffee.jpeg"
+    },
+    {
+        badge: "Crunchy Outside, Creamy Inside",
+        title: "Cream Puff & Sus Buah Segar",
+        desc: "Tersedia varian Vanilla, Choco, dan Sus Buah Creamy dalam pilihan satuan maupun Box isi 9.",
+        image: "Creampuff.jpeg"
+    },
+    {
+        badge: "100% Natural Yeast & Real Butter",
+        title: "Soft Sourdough Artisan",
+        desc: "Roti lembut sehat dengan isian Choco dan Cranberry Cream Cheese pilihan terbaik.",
+        image: "Sourdough.jpeg"
+    }
+];
+
+let heroSlides = JSON.parse(localStorage.getItem("hepin_hero_slides")) || DEFAULT_HERO_SLIDES;
+let onlineVisitors = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+let tempAdminOrderCart = {}; // { menuId: qty } untuk picker di modal edit pesanan
+
+// ================= SINKRONISASI ONLINE GOOGLE SHEETS =================
+async function syncFromCloud() {
+    if (!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL.includes("KODE_DEPLOY_ANDA")) return;
+    try {
+        const res = await fetch(`${GOOGLE_SHEET_URL}?action=all`);
+        const data = await res.json();
+
+        if (Array.isArray(data.orders)) {
+            orders = data.orders;
+            localStorage.setItem("hepin_orders", JSON.stringify(orders));
+        }
+        if (data.visitors && typeof data.visitors === "object") {
+            onlineVisitors = data.visitors;
+            localStorage.setItem("hepin_visitors", JSON.stringify(onlineVisitors));
+        }
+        if (data.settings && Object.keys(data.settings).length > 0) {
+            if (data.settings.profile) {
+                profile = { ...profile, ...data.settings.profile };
+                localStorage.setItem("hepin_profile", JSON.stringify(profile));
+                applyProfileToUI();
+            }
+            if (Array.isArray(data.settings.heroSlides)) {
+                heroSlides = data.settings.heroSlides;
+                localStorage.setItem("hepin_hero_slides", JSON.stringify(heroSlides));
+                renderHeroSlides();
+            }
+        }
+
+        if (isAdminLoggedIn) {
+            renderStats();
+            renderOrdersTable();
+            loadProfileForm();
+        }
+    } catch (err) {
+        console.warn("Gagal sinkronisasi dari Google Sheets:", err);
+    }
+}
+
+function postToCloud(payload) {
+    if (!GOOGLE_SHEET_URL || GOOGLE_SHEET_URL.includes("KODE_DEPLOY_ANDA")) return;
+    fetch(GOOGLE_SHEET_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    }).catch(err => console.error("Cloud POST error:", err));
+}
+
 const DEFAULT_MENUS = [
     // Sourdough
     { id: 1, name: "Sourdough Choco", category: "Sourdough", price: 13000, image: "Sourdough.jpeg", desc: "100% Natural Yeast & Real Butter" },
@@ -65,6 +138,7 @@ let visitorChartInstance = null;
 
 // ================= INISIALISASI =================
 document.addEventListener("DOMContentLoaded", () => {
+    renderHeroSlides();
     trackVisitor();
     initSlider();
     applyProfileToUI();
@@ -73,7 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateCartBadge();
     initDefaultDateFilters();
     setMinOrderDate(); // <-- untuk perbaikan poin 3 (H-1)
-
+    syncFromCloud(); // Tarik data terbaru dari Google Sheets saat web dibuka!
     // Pertahankan halaman admin jika sebelumnya sudah login
     if (isAdminLoggedIn) {
         showAdminView();
@@ -119,6 +193,93 @@ function showToast(msg) {
 
 
 // ================= SLIDER =================
+function renderHeroSlides() {
+    const slider = document.querySelector(".hero-slider");
+    if (!slider) return;
+    slider.innerHTML = heroSlides.map((s, idx) => `
+        <div class="slide ${idx === 0 ? "active" : ""}" style="background-image: linear-gradient(rgba(51, 24, 6, 0.55), rgba(51, 24, 6, 0.55)), url('${s.image}');">
+            <div class="container slide-content">
+                <span class="badge-po">${s.badge || "Pre-Order Maksimal H-1"}</span>
+                <h1>${s.title}</h1>
+                <p>${s.desc || ""}</p>
+                <a href="#menu" class="btn-primary">Pesan Sekarang</a>
+            </div>
+        </div>
+    `).join("");
+    currentSlide = 0;
+    initSlider();
+}
+
+function renderHeroSlidesEditor() {
+    const box = document.getElementById("heroSlidesEditor");
+    if (!box) return;
+    box.innerHTML = heroSlides.map((s, idx) => {
+        const isBase64 = s.image && s.image.startsWith("data:image");
+        return `
+        <div style="border:1px solid #f0d7c1; border-radius:10px; padding:0.75rem; margin-bottom:0.75rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                <strong>Slide ${idx + 1}</strong>
+                <button type="button" class="btn-danger" style="padding:0.2rem 0.5rem; font-size:0.75rem;" onclick="removeHeroSlideEditor(${idx})">Hapus</button>
+            </div>
+            <input type="text" placeholder="Judul Slide" value="${s.title || ""}" oninput="heroSlides[${idx}].title=this.value" style="margin-bottom:6px; width:100%; padding:0.4rem;">
+            <input type="text" placeholder="Deskripsi Singkat" value="${s.desc || ""}" oninput="heroSlides[${idx}].desc=this.value" style="margin-bottom:6px; width:100%; padding:0.4rem;">
+            
+            <label style="font-size:0.8rem; font-weight:600; display:block; margin:6px 0 4px;">Gambar Latar (URL Gambar atau Upload):</label>
+            <input type="url" placeholder="https://contoh.com/gambar.jpg" value="${isBase64 ? "" : (s.image || "")}" oninput="heroSlides[${idx}].image=this.value; updateHeroPreview(${idx}, this.value)" style="margin-bottom:6px; width:100%; padding:0.4rem;">
+            
+            <input type="file" accept="image/*" onchange="handleHeroImageUpload(event, ${idx})" style="font-size:0.8rem; width:100%;">
+            <img id="heroPreview_${idx}" src="${s.image || ""}" alt="Preview Slide ${idx + 1}" style="display:${s.image ? "block" : "none"}; width:100%; max-height:110px; object-fit:cover; border-radius:8px; margin-top:8px; border:1px solid #f0d7c1;">
+        </div>
+        `;
+    }).join("");
+}
+
+function updateHeroPreview(idx, url) {
+    const img = document.getElementById(`heroPreview_${idx}`);
+    if (!img) return;
+    if (url.trim()) {
+        img.src = url.trim();
+        img.style.display = "block";
+    } else {
+        img.style.display = "none";
+    }
+}
+
+function handleHeroImageUpload(event, idx) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        heroSlides[idx].image = e.target.result;
+        const img = document.getElementById(`heroPreview_${idx}`);
+        if (img) {
+            img.src = e.target.result;
+            img.style.display = "block";
+        }
+    };
+    reader.readAsDataURL(file);
+}
+
+
+function addHeroSlideEditor() {
+    heroSlides.push({ badge: "Pre-Order H-1", title: "Menu Spesial Baru", desc: "Deskripsi singkat dessert", image: "Creampuff.jpeg" });
+    renderHeroSlidesEditor();
+}
+
+function removeHeroSlideEditor(idx) {
+    if (heroSlides.length <= 1) return showToast("Minimal harus ada 1 slide hero!");
+    heroSlides.splice(idx, 1);
+    renderHeroSlidesEditor();
+}
+
+function saveHeroSlides() {
+    localStorage.setItem("hepin_hero_slides", JSON.stringify(heroSlides));
+    postToCloud({ action: "saveSettings", settings: { profile, heroSlides } });
+    renderHeroSlides();
+    showToast("Gambar slide Hero berhasil disimpan & disinkronkan!");
+}
+
 function initSlider() {
     const slides = document.querySelectorAll(".slide");
     const dotsContainer = document.getElementById("sliderDots");
@@ -448,11 +609,12 @@ function sendOrderToWA() {
 
 // ================= STATISTIK PENGUNJUNG =================
 function trackVisitor() {
-    let logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
     const today = new Date().toISOString().split("T")[0];
-    logs[today] = (logs[today] || 0) + 1;
-    localStorage.setItem("hepin_visitors", JSON.stringify(logs));
+    onlineVisitors[today] = (onlineVisitors[today] || 0) + 1;
+    localStorage.setItem("hepin_visitors", JSON.stringify(onlineVisitors));
+    postToCloud({ action: "trackVisitor", date: today });
 }
+
 
 function initDefaultDateFilters() {
     const today = new Date();
@@ -467,7 +629,8 @@ function initDefaultDateFilters() {
 }
 
 function renderStats() {
-    const logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+    // const logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+    const logs = onlineVisitors;
     const todayStr = new Date().toISOString().split("T")[0];
     const monthPrefix = todayStr.slice(0, 7);
 
@@ -491,8 +654,8 @@ function renderStats() {
 function updateVisitorChart() {
     const startStr = document.getElementById("chartStartDate").value;
     const endStr = document.getElementById("chartEndDate").value;
-    const logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
-
+    // const logs = JSON.parse(localStorage.getItem("hepin_visitors")) || {};
+    const logs = onlineVisitors;
     let labels = [];
     let values = [];
     let curr = new Date(startStr + "T00:00:00");
@@ -1007,12 +1170,53 @@ function deleteMenuItem(id) {
 }
 
 // ================= PROFIL ADMIN =================
+// function loadProfileForm() {
+//     document.getElementById("profName").value = profile.name;
+//     document.getElementById("profUsername").value = profile.username;
+//     document.getElementById("profWa").value = profile.waNumber;
+//     document.getElementById("profIg").value = profile.instagram;
+//     document.getElementById("profPassword").value = "";
+// }
+
+// function saveAdminProfile(e) {
+//     e.preventDefault();
+//     profile.name = document.getElementById("profName").value.trim();
+//     profile.username = document.getElementById("profUsername").value.trim();
+//     profile.waNumber = document.getElementById("profWa").value.trim().replace(/\D/g, "");
+//     profile.instagram = document.getElementById("profIg").value.trim();
+//     const newPass = document.getElementById("profPassword").value;
+//     if (newPass) profile.password = newPass;
+
+//     localStorage.setItem("hepin_profile", JSON.stringify(profile));
+//     document.getElementById("adminDisplayName").textContent = profile.name;
+//     applyProfileToUI();
+//     showToast("Profil & pengaturan toko berhasil disimpan");
+// }
+
+// function applyProfileToUI() {
+//     const igLink = document.getElementById("footerIgLink");
+//     if (igLink) igLink.href = profile.instagram;
+// }
+function applyProfileToUI() {
+    const igLink = document.getElementById("footerIgLink");
+    if (igLink) igLink.href = profile.instagram;
+
+    const mapIframe = document.getElementById("footerMapIframe");
+    if (mapIframe && profile.coords) {
+        const cleanCoords = profile.coords.replace(/\s+/g, "");
+        mapIframe.src = `https://maps.google.com/maps?q=${encodeURIComponent(cleanCoords)}&hl=id&z=15&output=embed`;
+    }
+}
+
 function loadProfileForm() {
-    document.getElementById("profName").value = profile.name;
-    document.getElementById("profUsername").value = profile.username;
-    document.getElementById("profWa").value = profile.waNumber;
-    document.getElementById("profIg").value = profile.instagram;
+    document.getElementById("profName").value = profile.name || "";
+    document.getElementById("profUsername").value = profile.username || "";
+    document.getElementById("profWa").value = profile.waNumber || "";
+    document.getElementById("profIg").value = profile.instagram || "";
+    document.getElementById("profAddress").value = profile.address || "";
+    document.getElementById("profCoords").value = profile.coords || "-7.56578455465723, 110.74251548856353";
     document.getElementById("profPassword").value = "";
+    renderHeroSlidesEditor();
 }
 
 function saveAdminProfile(e) {
@@ -1021,24 +1225,50 @@ function saveAdminProfile(e) {
     profile.username = document.getElementById("profUsername").value.trim();
     profile.waNumber = document.getElementById("profWa").value.trim().replace(/\D/g, "");
     profile.instagram = document.getElementById("profIg").value.trim();
+    profile.address = document.getElementById("profAddress").value.trim();
+    profile.coords = document.getElementById("profCoords").value.trim();
     const newPass = document.getElementById("profPassword").value;
     if (newPass) profile.password = newPass;
 
     localStorage.setItem("hepin_profile", JSON.stringify(profile));
+    postToCloud({ action: "saveSettings", settings: { profile, heroSlides } });
     document.getElementById("adminDisplayName").textContent = profile.name;
     applyProfileToUI();
-    showToast("Profil & pengaturan toko berhasil disimpan");
-}
-
-function applyProfileToUI() {
-    const igLink = document.getElementById("footerIgLink");
-    if (igLink) igLink.href = profile.instagram;
+    showToast("Profil, lokasi Maps & pengaturan berhasil disimpan online!");
 }
 
 // ================= TAMBAH, EDIT & HAPUS PESANAN ADMIN =================
+function renderAdminOrderMenuPicker() {
+    const box = document.getElementById("adminOrderMenuPicker");
+    if (!box) return;
+    box.innerHTML = menus.map(m => {
+        const qty = tempAdminOrderCart[m.id] || 0;
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:0.45rem 0.25rem; border-bottom:1px solid #f0d7c1;">
+                <div style="font-size:0.88rem;">
+                    <strong>${m.name}</strong><br>
+                    <small style="color:#5c3317;">${formatRupiah(m.price)}</small>
+                </div>
+                <div class="qty-control">
+                    <button type="button" onclick="updateAdminOrderQty(${m.id}, -1)">-</button>
+                    <span>${qty}</span>
+                    <button type="button" onclick="updateAdminOrderQty(${m.id}, 1)">+</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function updateAdminOrderQty(menuId, delta) {
+    tempAdminOrderCart[menuId] = Math.max(0, (tempAdminOrderCart[menuId] || 0) + delta);
+    if (tempAdminOrderCart[menuId] === 0) delete tempAdminOrderCart[menuId];
+    renderAdminOrderMenuPicker();
+}
+
 function openOrderFormModal(orderId = null) {
     document.getElementById("editOrderId").value = orderId || "";
     const todayStr = new Date().toISOString().split("T")[0];
+    tempAdminOrderCart = {};
 
     if (orderId) {
         const ord = orders.find(o => o.id === orderId);
@@ -1047,7 +1277,11 @@ function openOrderFormModal(orderId = null) {
         document.getElementById("editOrderTimestamp").value = ord.orderTimestamp;
         document.getElementById("editOrderTargetDate").value = ord.targetDate;
         document.getElementById("editOrderCustomer").value = ord.customerName;
-        document.getElementById("editOrderItems").value = ord.items.map(i => `${i.name} (${i.qty})`).join("\n");
+
+        ord.items.forEach(it => {
+            const matchedMenu = menus.find(m => m.name.toLowerCase() === it.name.toLowerCase());
+            if (matchedMenu) tempAdminOrderCart[matchedMenu.id] = (tempAdminOrderCart[matchedMenu.id] || 0) + it.qty;
+        });
 
         const allNotes = ord.items.filter(i => i.note).map(i => i.note);
         if (ord.deliveryNote) allNotes.push(ord.deliveryNote);
@@ -1057,35 +1291,24 @@ function openOrderFormModal(orderId = null) {
         document.getElementById("editOrderTimestamp").value = todayStr;
         document.getElementById("editOrderTargetDate").value = getTomorrowDateStr();
         document.getElementById("editOrderCustomer").value = "";
-        document.getElementById("editOrderItems").value = "";
         document.getElementById("editOrderNote").value = "";
     }
-    document.getElementById("orderFormModal").classList.add("open");
-}
 
-function closeOrderFormModal() {
-    document.getElementById("orderFormModal").classList.remove("open");
+    renderAdminOrderMenuPicker();
+    document.getElementById("orderFormModal").classList.add("open");
 }
 
 function saveOrderItem(e) {
     e.preventDefault();
     const id = document.getElementById("editOrderId").value;
-    const rawLines = document.getElementById("editOrderItems").value
-        .split("\n")
-        .map(l => l.trim())
-        .filter(Boolean);
 
-    // Ubah baris teks "Nama Menu (2)" menjadi objek item
-    const parsedItems = rawLines.map(line => {
-        const match = line.match(/^(.*?)\s*\((\d+)\)\s*$/);
-        if (match) {
-            return { name: match[1].trim(), qty: Number(match[2]), category: "", note: "" };
-        }
-        return { name: line, qty: 1, category: "", note: "" };
-    });
+    const parsedItems = Object.entries(tempAdminOrderCart).map(([mId, qty]) => {
+        const m = menus.find(x => x.id === Number(mId));
+        return m ? { name: m.name, qty, category: m.category, note: "" } : null;
+    }).filter(Boolean);
 
     if (parsedItems.length === 0) {
-        showToast("Isi minimal 1 item pesanan!");
+        showToast("Pilih minimal 1 menu menggunakan tombol +");
         return;
     }
 
@@ -1100,10 +1323,12 @@ function saveOrderItem(e) {
 
     if (id) {
         orders = orders.map(o => o.id === Number(id) ? orderObj : o);
-        showToast("Pesanan berhasil diperbarui");
+        postToCloud({ action: "updateOrder", order: orderObj });
+        showToast("Pesanan diperbarui & disinkronkan!");
     } else {
         orders.push(orderObj);
-        showToast("Pesanan manual berhasil ditambahkan");
+        postToCloud({ action: "addOrder", order: orderObj });
+        showToast("Pesanan manual ditambahkan & disinkronkan!");
     }
 
     localStorage.setItem("hepin_orders", JSON.stringify(orders));
@@ -1116,7 +1341,9 @@ function deleteOrderItem(orderId) {
     if (!confirm("Yakin ingin menghapus pesanan ini?")) return;
     orders = orders.filter(o => o.id !== orderId);
     localStorage.setItem("hepin_orders", JSON.stringify(orders));
+    postToCloud({ action: "deleteOrder", id: orderId });
     renderOrdersTable();
     renderTopMenus();
-    showToast("Pesanan berhasil dihapus");
+    showToast("Pesanan dihapus dari web & Google Sheets!");
 }
+

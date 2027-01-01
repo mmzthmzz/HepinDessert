@@ -133,7 +133,7 @@
                 <div class="footer-map">
                     <h4>Lokasi Kami</h4>
                     <div class="map-container">
-                        <iframe 
+                        <iframe id="footerMapIframe"
                             src="https://maps.google.com/maps?q=-7.56578455465723,110.74251548856353&hl=id&z=15&output=embed" 
                             width="100%" height="220" style="border:0;" allowfullscreen="" loading="lazy">
                         </iframe>
@@ -430,6 +430,15 @@
             <!-- TAB 4: PROFIL ADMIN -->
             <div id="tab-profile" class="admin-tab-content">
                 <div class="admin-card profile-card">
+                <div class="admin-card profile-card" style="margin-top: 1.5rem;">
+                    <h4>Pengaturan Gambar Slide Hero Section</h4>
+                    <p style="font-size:0.85rem; color:#5c3317; margin-bottom:1rem;">Ganti gambar latar atau judul slide yang tampil di bagian depan website.</p>
+                    <div id="heroSlidesEditor"></div>
+                    <div style="display:flex; gap:8px; margin-top:1rem; flex-wrap:wrap;">
+                        <button type="button" class="btn-secondary" onclick="addHeroSlideEditor()"><i class="fa-solid fa-plus"></i> Tambah Slide</button>
+                        <button type="button" class="btn-primary" onclick="saveHeroSlides()"><i class="fa-solid fa-floppy-disk"></i> Simpan Slide Hero</button>
+                    </div>
+                </div>
                     <h4>Pengaturan Profil & Kontak Toko</h4>
                     <form onsubmit="saveAdminProfile(event)">
                         <div class="form-group">
@@ -452,6 +461,16 @@
                             <label>Password Login Baru</label>
                             <input type="password" id="profPassword" placeholder="Kosongkan jika tidak ingin mengubah">
                         </div>
+                        <div class="form-group">
+                            <label>Alamat Usaha (Teks Singkat)</label>
+                            <input type="text" id="profAddress" placeholder="Contoh: Sukoharjo, Jawa Tengah">
+                        </div>
+                        <div class="form-group">
+                            <label>Koordinat Google Maps (Decimal Degree)</label>
+                            <input type="text" id="profCoords" placeholder="Contoh: -7.56578455465723, 110.74251548856353" required>
+                            <small style="color:#5c3317;">Salin langsung dari klik kanan Google Maps (format: latitude, longitude).</small>
+                        </div>
+
                         <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan</button>
                     </form>
                 </div>
@@ -528,7 +547,11 @@
                 </div>
                 <div class="form-group">
                     <label>Daftar Pesanan (1 baris per menu, format: <code>Nama Menu (Jumlah)</code>)</label>
-                    <textarea id="editOrderItems" rows="4" required placeholder="Sourdough Choco (2)&#10;Cream Puff Vanilla (1)"></textarea>
+                    <div class="form-group">
+                        <label>Pilih Daftar Menu (Gunakan tombol + / -)</label>
+                        <div id="adminOrderMenuPicker" style="max-height:220px; overflow-y:auto; border:1px solid #f0d7c1; border-radius:8px; padding:0.5rem;"></div>
+                    </div>
+
                 </div>
                 <div class="form-group">
                     <label>Catatan Pesanan (Opsional)</label>
