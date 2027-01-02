@@ -255,6 +255,7 @@
                 <button class="admin-tab" onclick="switchAdminTab('orders', this)"><i class="fa-solid fa-clipboard-list"></i> Daftar Pesanan</button>
                 <button class="admin-tab" onclick="switchAdminTab('menuMgmt', this)"><i class="fa-solid fa-utensils"></i> Kelola Menu</button>
                 <button class="admin-tab" onclick="switchAdminTab('profile', this)"><i class="fa-solid fa-user-gear"></i> Profil</button>
+                <button class="admin-tab" onclick="switchAdminTab('settings', this)"><i class="fa-solid fa-sliders"></i> Pengaturan</button>
             </div>
 
             <!-- TAB 1: STATISTIK -->
@@ -418,6 +419,7 @@
                                     <th>Nama Menu</th>
                                     <th>Kategori</th>
                                     <th>Harga</th>
+                                    <th>Status</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
@@ -429,17 +431,7 @@
 
             <!-- TAB 4: PROFIL ADMIN -->
             <div id="tab-profile" class="admin-tab-content">
-                <div class="admin-card profile-card">
-                <div class="admin-card profile-card" style="margin-top: 1.5rem;">
-                    <h4>Pengaturan Gambar Slide Hero Section</h4>
-                    <p style="font-size:0.85rem; color:#5c3317; margin-bottom:1rem;">Ganti gambar latar atau judul slide yang tampil di bagian depan website.</p>
-                    <div id="heroSlidesEditor"></div>
-                    <div style="display:flex; gap:8px; margin-top:1rem; flex-wrap:wrap;">
-                        <button type="button" class="btn-secondary" onclick="addHeroSlideEditor()"><i class="fa-solid fa-plus"></i> Tambah Slide</button>
-                        <button type="button" class="btn-primary" onclick="saveHeroSlides()"><i class="fa-solid fa-floppy-disk"></i> Simpan Slide Hero</button>
-                    </div>
-                </div>
-                    <h4>Pengaturan Profil & Kontak Toko</h4>
+                     <h4>Pengaturan Profil & Kontak Toko</h4>
                     <form onsubmit="saveAdminProfile(event)">
                         <div class="form-group">
                             <label>Nama Admin / Tampilan</label>
@@ -476,6 +468,18 @@
                 </div>
             </div>
         </div>
+            <!-- TAB 5: PENGATURAN (HERO SLIDES) -->
+            <div id="tab-settings" class="admin-tab-content">
+                <div class="admin-card profile-card">
+                    <h4>Pengaturan Gambar Slide Hero Section</h4>
+                    <p style="font-size:0.85rem; color:#5c3317; margin-bottom:1rem;">Ganti gambar latar atau judul slide yang tampil di bagian depan website.</p>
+                    <div id="heroSlidesEditor"></div>
+                    <div style="display:flex; gap:8px; margin-top:1rem; flex-wrap:wrap;">
+                        <button type="button" class="btn-secondary" onclick="addHeroSlideEditor()"><i class="fa-solid fa-plus"></i> Tambah Slide</button>
+                        <button type="button" class="btn-primary" onclick="saveHeroSlides()"><i class="fa-solid fa-floppy-disk"></i> Simpan Slide Hero</button>
+                    </div>
+                </div>
+            </div>
     </section>
 
     <!-- MODAL TAMBAH / EDIT MENU ADMIN -->

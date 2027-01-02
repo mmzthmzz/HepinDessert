@@ -319,11 +319,15 @@ function filterMenu(category) {
 function renderMenu() {
     const grid = document.getElementById("menuGrid");
     const sortType = document.getElementById("sortPrice").value;
-
-    let filtered = activeCategory === "Semua"
-        ? [...menus]
-        : menus.filter(m => m.category === activeCategory);
-
+// code lama untuk sebelum ada fitur show/hide
+    // let filtered = activeCategory === "Semua"
+    //     ? [...menus]
+    //     : menus.filter(m => m.category === activeCategory);
+// code baru setelah ada fitur show/hide
+    let filtered = menus.filter(m => !m.hidden);
+    if (activeCategory !== "Semua") {
+        filtered = filtered.filter(m => m.category === activeCategory);
+    }
     if (sortType === "asc") filtered.sort((a, b) => a.price - b.price);
     if (sortType === "desc") filtered.sort((a, b) => b.price - a.price);
 
@@ -569,25 +573,27 @@ function sendOrderToWA() {
     localStorage.setItem("hepin_orders", JSON.stringify(orders));
 
     // Kirim juga ke Google Sheets (Google Drive)
-    if (GOOGLE_SHEET_URL && !GOOGLE_SHEET_URL.includes("KODE_DEPLOY_ANDA")) {
-        const itemsText = savedItems.map(i => `${i.name} (${i.qty})`).join(", ");
-        const totalQty = savedItems.reduce((sum, i) => sum + i.qty, 0);
+    // if (GOOGLE_SHEET_URL && !GOOGLE_SHEET_URL.includes("KODE_DEPLOY_ANDA")) {
+    //     const itemsText = savedItems.map(i => `${i.name} (${i.qty})`).join(", ");
+    //     const totalQty = savedItems.reduce((sum, i) => sum + i.qty, 0);
 
-        fetch(GOOGLE_SHEET_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                id: newOrder.id,
-                orderTimestamp: newOrder.orderTimestamp,
-                targetDate: newOrder.targetDate,
-                customerName: newOrder.customerName,
-                itemsText: itemsText,
-                totalQty: totalQty,
-                notes: notesLines.join("; ")
-            })
-        }).catch(err => console.error("Gagal kirim ke Google Sheets:", err));
-    }
+    //     fetch(GOOGLE_SHEET_URL, {
+    //         method: "POST",
+    //         mode: "no-cors",
+    //         headers: { "Content-Type": "application/json" },
+    //         body: JSON.stringify({
+    //             id: newOrder.id,
+    //             orderTimestamp: newOrder.orderTimestamp,
+    //             targetDate: newOrder.targetDate,
+    //             customerName: newOrder.customerName,
+    //             itemsText: itemsText,
+    //             totalQty: totalQty,
+    //             notes: notesLines.join("; ")
+    //         })
+    //     }).catch(err => console.error("Gagal kirim ke Google Sheets:", err));
+    // }
+    // Kirim ke Google Sheets dengan format yang sama seperti Admin
+    postToCloud({ action: "addOrder", order: newOrder });
 
     // Refresh tabel pesanan & statistik admin secara langsung
     if (typeof renderOrdersTable === "function") renderOrdersTable();
@@ -839,8 +845,8 @@ function renderOrdersTable() {
         return `
             <tr data-order-index="${originalIdx}">
                 <td>${idx + 1}</td>
-                <td>${ord.orderTimestamp}</td>
-                <td>${ord.targetDate}</td>
+                <td>${formatShortDate(ord.orderTimestamp)}</td>
+                <td>${formatShortDate(ord.targetDate)}</td>
                 <td>${ord.customerName}</td>
                 <td>${listStr}</td>
                 <td>${totalQty}</td>
@@ -976,18 +982,24 @@ function renderAdminMenuTable() {
         return;
     }
 
-    tbody.innerHTML = list.map(m => `
-        <tr>
+     tbody.innerHTML = list.map(m => `
+        <tr style="${m.hidden ? 'opacity: 0.55;' : ''}">
             <td><img src="${m.image}" class="thumb-img" onerror="this.src='logo real pic bulet.png'"></td>
             <td><strong>${m.name}</strong><br><small>${m.desc || ""}</small></td>
             <td>${m.category}</td>
             <td>${formatRupiah(m.price)}</td>
             <td>
+                <button class="${m.hidden ? 'btn-secondary' : 'btn-primary'}" style="padding:0.3rem 0.6rem; font-size:0.78rem;" onclick="toggleMenuVisibility(${m.id})">
+                    <i class="fa-solid ${m.hidden ? 'fa-eye-slash' : 'fa-eye'}"></i> ${m.hidden ? 'Disembunyikan' : 'Tampil'}
+                </button>
+            </td>
+            <td style="white-space: nowrap;">
                 <button class="btn-secondary" style="padding:0.35rem 0.7rem;" onclick="openMenuFormModal(${m.id})"><i class="fa-solid fa-pen"></i></button>
                 <button class="btn-danger" style="padding:0.35rem 0.7rem;" onclick="deleteMenuItem(${m.id})"><i class="fa-solid fa-trash"></i></button>
             </td>
         </tr>
     `).join("");
+
 }
 
 // Variabel sementara untuk menampung gambar upload (Base64)
@@ -1170,7 +1182,14 @@ function deleteMenuItem(id) {
     renderMenu();
     showToast("Menu berhasil dihapus");
 }
-
+function toggleMenuVisibility(id) {
+    menus = menus.map(m => m.id === id ? { ...m, hidden: !m.hidden } : m);
+    localStorage.setItem("hepin_menus", JSON.stringify(menus));
+    renderAdminMenuTable();
+    renderMenu();
+    const target = menus.find(m => m.id === id);
+    showToast(target.hidden ? `"${target.name}" disembunyikan dari toko` : `"${target.name}" ditampilkan kembali`);
+}
 // ================= PROFIL ADMIN =================
 // function loadProfileForm() {
 //     document.getElementById("profName").value = profile.name;
@@ -1299,7 +1318,10 @@ function openOrderFormModal(orderId = null) {
     renderAdminOrderMenuPicker();
     document.getElementById("orderFormModal").classList.add("open");
 }
-
+function closeOrderFormModal() {
+    const modal = document.getElementById("orderFormModal");
+    if (modal) modal.classList.remove("open");
+}
 function saveOrderItem(e) {
     e.preventDefault();
     const id = document.getElementById("editOrderId").value;
@@ -1347,5 +1369,17 @@ function deleteOrderItem(orderId) {
     renderOrdersTable();
     renderTopMenus();
     showToast("Pesanan dihapus dari web & Google Sheets!");
+}
+function formatShortDate(dateStr) {
+    if (!dateStr) return "-";
+    // Bersihkan string jika masih terbawa teks GMT/WIB
+    const clean = String(dateStr).split("T")[0].trim();
+    const d = new Date(clean + "T00:00:00");
+    if (isNaN(d.getTime())) return String(dateStr).slice(0, 15);
+    const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mmm = months[d.getMonth()];
+    const yyyy = d.getFullYear();
+    return `${dd} ${mmm} ${yyyy}`;
 }
 
