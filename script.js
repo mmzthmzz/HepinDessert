@@ -32,7 +32,11 @@ async function syncFromCloud() {
         const data = await res.json();
 
         if (Array.isArray(data.orders)) {
-            orders = data.orders;
+            orders = data.orders.map(o => ({
+                ...o,
+                orderTimestamp: normalizeDateKey(o.orderTimestamp),
+                targetDate: normalizeDateKey(o.targetDate)
+            }));
             localStorage.setItem("hepin_orders", JSON.stringify(orders));
         }
         if (data.visitors && typeof data.visitors === "object") {
@@ -840,8 +844,9 @@ function renderOrdersTable() {
         const totalQty = getTotalQty(ord);
         const notes = ord.items.filter(i => i.note).map(i => `${i.name}: ${i.note}`);
         if (ord.deliveryNote) notes.push(ord.deliveryNote);
-        const cleanOrderDate = ord.orderTimestamp ? String(ord.orderTimestamp).split("T")[0].trim() : "";
-        const cleanTargetDate = ord.targetDate ? String(ord.targetDate).split("T")[0].trim() : "";
+        const cleanOrderDate = normalizeDateKey(ord.orderTimestamp);
+        const cleanTargetDate = normalizeDateKey(ord.targetDate);
+
 
         return `
             <tr data-order-index="${originalIdx}" data-order-date="${cleanOrderDate}" data-target-date="${cleanTargetDate}">
@@ -1374,11 +1379,28 @@ function deleteOrderItem(orderId) {
     renderTopMenus();
     showToast("Pesanan dihapus dari web & Google Sheets!");
 }
+function normalizeDateKey(dateStr) {
+    if (!dateStr) return "";
+    const str = String(dateStr).trim();
+    // Jika sudah berformat yyyy-MM-dd (atau diawali yyyy-MM-ddT...)
+    const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+
+    // Jika berformat teks dari Google Sheets (misal: "Fri Jan 30 2027 00:00:00 GMT+0700...")
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+    }
+    return str;
+}
+
 function formatShortDate(dateStr) {
-    if (!dateStr) return "-";
-    // Bersihkan string jika masih terbawa teks GMT/WIB
-    const clean = String(dateStr).split("T")[0].trim();
-    const d = new Date(clean + "T00:00:00");
+    const key = normalizeDateKey(dateStr);
+    if (!key) return "-";
+    const d = new Date(key + "T00:00:00");
     if (isNaN(d.getTime())) return String(dateStr).slice(0, 15);
     const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
     const dd = String(d.getDate()).padStart(2, "0");
@@ -1386,4 +1408,5 @@ function formatShortDate(dateStr) {
     const yyyy = d.getFullYear();
     return `${dd} ${mmm} ${yyyy}`;
 }
+
 
