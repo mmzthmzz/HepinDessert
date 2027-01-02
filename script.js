@@ -67,7 +67,7 @@ function postToCloud(payload) {
     fetch(GOOGLE_SHEET_URL, {
         method: "POST",
         mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
     }).catch(err => console.error("Cloud POST error:", err));
 }
@@ -140,7 +140,6 @@ let visitorChartInstance = null;
 document.addEventListener("DOMContentLoaded", () => {
     renderHeroSlides();
     trackVisitor();
-    initSlider();
     applyProfileToUI();
     syncCategoryDropdowns();
     renderMenu();
@@ -841,9 +840,11 @@ function renderOrdersTable() {
         const totalQty = getTotalQty(ord);
         const notes = ord.items.filter(i => i.note).map(i => `${i.name}: ${i.note}`);
         if (ord.deliveryNote) notes.push(ord.deliveryNote);
+        const cleanOrderDate = ord.orderTimestamp ? String(ord.orderTimestamp).split("T")[0].trim() : "";
+        const cleanTargetDate = ord.targetDate ? String(ord.targetDate).split("T")[0].trim() : "";
 
         return `
-            <tr data-order-index="${originalIdx}">
+            <tr data-order-index="${originalIdx}" data-order-date="${cleanOrderDate}" data-target-date="${cleanTargetDate}">
                 <td>${idx + 1}</td>
                 <td>${formatShortDate(ord.orderTimestamp)}</td>
                 <td>${formatShortDate(ord.targetDate)}</td>
@@ -880,9 +881,12 @@ function filterOrdersTable() {
 
     rows.forEach(row => {
         const c = row.cells;
+        const rowOrderDate = row.dataset.orderDate || "";
+        const rowTargetDate = row.dataset.targetDate || "";
+
         const matchNo = !fNo || c[0].textContent.toLowerCase().includes(fNo);
-        const matchOrderDate = !fOrderDate || c[1].textContent.trim() === fOrderDate;
-        const matchTargetDate = !fTargetDate || c[2].textContent.trim() === fTargetDate;
+        const matchOrderDate = !fOrderDate || rowOrderDate === fOrderDate;
+        const matchTargetDate = !fTargetDate || rowTargetDate === fTargetDate;
         const matchName = !fName || c[3].textContent.toLowerCase().includes(fName);
         const matchMenu = !fMenu || c[4].textContent.toLowerCase().includes(fMenu);
         const matchQty = !fQty || c[5].textContent.trim() === fQty;
@@ -978,7 +982,7 @@ function renderAdminMenuTable() {
     if (sortVal === "price-desc") list.sort((a, b) => b.price - a.price);
 
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Tidak ada menu pada kategori ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Tidak ada menu pada kategori ini.</td></tr>`;
         return;
     }
 
@@ -1149,30 +1153,30 @@ function saveMenuItem(e) {
 }
 
 
-function saveMenuItem(e) {
-    e.preventDefault();
-    const id = document.getElementById("editMenuId").value;
-    const item = {
-        id: id ? Number(id) : Date.now(),
-        name: document.getElementById("editMenuName").value.trim(),
-        category: document.getElementById("editMenuCategory").value,
-        price: Number(document.getElementById("editMenuPrice").value),
-        image: document.getElementById("editMenuImage").value.trim(),
-        desc: document.getElementById("editMenuDesc").value.trim()
-    };
+// function saveMenuItem(e) {
+//     e.preventDefault();
+//     const id = document.getElementById("editMenuId").value;
+//     const item = {
+//         id: id ? Number(id) : Date.now(),
+//         name: document.getElementById("editMenuName").value.trim(),
+//         category: document.getElementById("editMenuCategory").value,
+//         price: Number(document.getElementById("editMenuPrice").value),
+//         image: document.getElementById("editMenuImage").value.trim(),
+//         desc: document.getElementById("editMenuDesc").value.trim()
+//     };
 
-    if (id) {
-        menus = menus.map(m => m.id === Number(id) ? item : m);
-        showToast("Menu berhasil diperbarui");
-    } else {
-        menus.push(item);
-        showToast("Menu baru berhasil ditambahkan");
-    }
-    localStorage.setItem("hepin_menus", JSON.stringify(menus));
-    renderAdminMenuTable();
-    renderMenu();
-    closeMenuFormModal();
-}
+//     if (id) {
+//         menus = menus.map(m => m.id === Number(id) ? item : m);
+//         showToast("Menu berhasil diperbarui");
+//     } else {
+//         menus.push(item);
+//         showToast("Menu baru berhasil ditambahkan");
+//     }
+//     localStorage.setItem("hepin_menus", JSON.stringify(menus));
+//     renderAdminMenuTable();
+//     renderMenu();
+//     closeMenuFormModal();
+// }
 
 function deleteMenuItem(id) {
     if (!confirm("Hapus menu ini dari daftar?")) return;
